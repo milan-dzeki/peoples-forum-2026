@@ -27,6 +27,33 @@ class LocationController {
       data: { states }
     });
   });
+
+  getCitiesOfState = catchAsync (async (
+    request: Request,
+    response: Response
+  ) => {
+    const countryCode = request.params?.countryCode;
+    const stateCode = request.params?.stateCode;
+
+    const cities = this.locationService.getCitiesOfState(countryCode, stateCode);
+    return response.status(200).json({
+      status: 'success',
+      data: { cities }
+    });
+  });
+
+  getCitiesOfCountry = catchAsync (async (
+    request: Request,
+    response: Response
+  ) => {
+    const countryCode = request.params?.countryCode;
+
+    const cities = this.locationService.getCitiesOfCountry(countryCode);
+    return response.status(200).json({
+      status: 'success',
+      data: { cities }
+    });
+  });
 }
 
 export default LocationController;
