@@ -15,6 +15,18 @@ class LocationController {
       data: { countries }
     });
   });
+
+  getStatesOfCountry = catchAsync (async (
+    request: Request,
+    response: Response
+  ) => {
+    const countryCode = request.params?.countryCode;
+    const states = this.locationService.getStatesOfCountry(countryCode);
+    return response.status(200).json({
+      status: 'success',
+      data: { states }
+    });
+  });
 }
 
 export default LocationController;

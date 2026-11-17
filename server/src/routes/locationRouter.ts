@@ -10,6 +10,7 @@ class LocationRouter {
 
   private initRoutes(): void {
     this.router.get('/countries', this.locationController.getCountries);
+    this.router.get('/:countryCode/states', this.locationController.getStatesOfCountry);
   }
 }
 
