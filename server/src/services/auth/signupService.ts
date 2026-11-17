@@ -16,6 +16,7 @@ import TokenService from './tokenService';
 import PasswordService from './passwordService';
 import withTransaction from '@/utils/withTansaction';
 import UserFieldsValidatorService from '../validators/userFieldsValidatorService';
+import ProfileService from '../profileService';
 
 interface Dependencies {
   usersService: UsersService;
@@ -25,6 +26,7 @@ interface Dependencies {
   sessionService: SessionService;
   passwordService: PasswordService;
   userFieldsValidatorService: UserFieldsValidatorService;
+  profileService: ProfileService;
 }
 
 class SignupService {
@@ -131,7 +133,8 @@ class SignupService {
       usersService,
       tokenService,
       sessionService,
-      cloudinaryManagementService
+      cloudinaryManagementService,
+      profileService
     } = this.dependencies;
 
     try {
@@ -145,6 +148,7 @@ class SignupService {
 
       const newUser = await withTransaction<UserSchemaType>(async (session) => {
         const user = await usersService.create(createData, session);
+        await profileService.createOnSignup(user._id.toString(), session);
 
         await sessionService.create({
           user: user._id.toString(),

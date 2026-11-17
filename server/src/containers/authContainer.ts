@@ -18,9 +18,10 @@ import {
   usersService,
   tokenService
 } from '@/containers/sharedServicesContainer';
+import ProfileService from '@/services/profileService';
 
 const emailService = new EmailService();
-
+const profileService = new ProfileService();
 const passwordResetTokenService = new PasswordResetTokenService();
 const forgotPasswordService = new ForgotPasswordService({
   usersService,
@@ -36,7 +37,8 @@ const signupService = new SignupService({
   tokenService,
   sessionService,
   passwordService,
-  userFieldsValidatorService
+  userFieldsValidatorService,
+  profileService
 });
 
 const loginService = new LoginService({

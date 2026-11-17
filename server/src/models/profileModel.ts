@@ -3,7 +3,8 @@ import {
   models,
   model,
   type InferSchemaType,
-  type HydratedDocument
+  type HydratedDocument,
+  type Model
 } from 'mongoose';
 import DATABASE_MODEL_NAMES from '@/constants/databaseModels';
 import { PROFILE_FIELD_NAMES } from '@/constants/profile';
@@ -66,6 +67,6 @@ const profileSchema = new Schema({
 type ProfileType = InferSchemaType<typeof profileSchema>;
 export type ProfileSchemaType = HydratedDocument<ProfileType>;
 
-const Profile = models[PROFILE] || model(PROFILE, profileSchema);
+const Profile = (models[PROFILE] as Model<ProfileType>) || model(PROFILE, profileSchema);
 
 export default Profile;
