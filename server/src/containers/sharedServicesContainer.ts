@@ -1,8 +1,12 @@
+import ProfileController from '@/controllers/profileController';
+import UsersController from '@/controllers/usersController';
+import AuthMiddlewares from '@/middlewares/auth';
 import PasswordService from '@/services/auth/passwordService';
 import SessionService from '@/services/auth/sessionService';
 import TokenService from '@/services/auth/tokenService';
 import CloudinaryManagementService from '@/services/cloudinaryManagementService';
 import ErrorsService from '@/services/errorsService';
+import ProfileService from '@/services/profileService';
 import UsersService from '@/services/usersService';
 import FileValidatorService from '@/services/validators/fileValidatorService';
 import StringRequestFieldValidatorService from '@/services/validators/stringRequestFieldValidatorService';
@@ -30,7 +34,17 @@ const usersService = new UsersService({
   sessionService
 });
 
+const profileService = new ProfileService();
+
 const tokenService = new TokenService();
+
+const authMiddlewares = new AuthMiddlewares({
+  usersService,
+  tokenService
+});
+
+const usersController = new UsersController(usersService);
+const profileController = new ProfileController(profileService);
 
 export {
   stringRequestFieldValidatorService,
@@ -41,5 +55,9 @@ export {
   userFieldsValidatorService,
   errorsService,
   usersService,
-  tokenService
+  profileService,
+  tokenService,
+  authMiddlewares,
+  usersController,
+  profileController
 };

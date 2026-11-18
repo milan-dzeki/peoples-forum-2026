@@ -27,7 +27,8 @@ const profileSchema = new Schema({
   [USER_REF]: {
     type: Schema.Types.ObjectId,
     ref: USER,
-    required: true
+    required: true,
+    unique: true
   },
   [DESCRIPTION]: {
     type: String,
@@ -64,7 +65,7 @@ const profileSchema = new Schema({
   }
 }, { timestamps: true });
 
-type ProfileType = InferSchemaType<typeof profileSchema>;
+export type ProfileType = InferSchemaType<typeof profileSchema>;
 export type ProfileSchemaType = HydratedDocument<ProfileType>;
 
 const Profile = (models[PROFILE] as Model<ProfileType>) || model(PROFILE, profileSchema);
