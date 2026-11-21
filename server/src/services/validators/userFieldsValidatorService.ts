@@ -28,15 +28,15 @@ class UserFieldsValidatorService {
     const config = userModelValidationConfig[fieldName];
     const {
       requiredErrorMsg,
-      minLength,
-      maxLength
+      minlength,
+      maxlength
     } = config;
 
     return stringRequestFieldValidatorService.validate({
       field,
       options: {
-        minLength,
-        maxLength,
+        minlength,
+        maxlength,
         ...('maxWordsAllowed' in config ? {
           maxWordsAllowed: config.maxWordsAllowed
         } : {})

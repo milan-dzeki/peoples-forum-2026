@@ -1,7 +1,6 @@
 import type { ClientSession } from 'mongoose';
-import Profile, { type ProfileSchemaType } from '@/models/profileModel';
+import Profile, { type ProfileSchemaType, type ProfileLean } from '@/models/profileModel';
 import AppError from '@/utils/appError';
-import { ProfileLean } from '@/types/profile';
 
 class ProfileService {
   async getByUserLean (userId: string): Promise<ProfileLean> {

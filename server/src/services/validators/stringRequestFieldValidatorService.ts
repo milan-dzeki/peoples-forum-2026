@@ -29,12 +29,12 @@ class StringRequestFieldValidatorService {
 
     const value = field.trim();
 
-    if (options.minLength && value.length < options.minLength.value) {
-      errors.push(options.minLength.errorMsg);
+    if (options.minlength && value.length < options.minlength.value) {
+      errors.push(options.minlength.errorMsg);
     }
 
-    if (options.maxLength && value.length > options.maxLength.value) {
-      errors.push(options.maxLength.errorMsg);
+    if (options.maxlength && value.length > options.maxlength.value) {
+      errors.push(options.maxlength.errorMsg);
     }
 
     if (options.maxWordsAllowed) {

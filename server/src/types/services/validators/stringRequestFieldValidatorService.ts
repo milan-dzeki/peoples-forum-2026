@@ -1,9 +1,9 @@
 interface StringValidateOptions {
-  minLength?: {
+  minlength?: {
     value: number;
     errorMsg: string;
   };
-  maxLength?: {
+  maxlength?: {
     value: number;
     errorMsg: string;
   };
