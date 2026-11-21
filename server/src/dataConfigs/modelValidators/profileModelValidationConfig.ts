@@ -55,7 +55,8 @@ const profileModelValidationConfig = {
     maxitems: {
       value: FIELDS_ALLOWED_LENGTHS[HOBBIES].maxitems,
       errorMsg: `Can not add more than ${FIELDS_ALLOWED_LENGTHS[HOBBIES].maxitems} hobbies`
-    }
+    },
+    invalidListErrorMsg: 'Invalid hobbie list provided'
   }
 } as const;
 

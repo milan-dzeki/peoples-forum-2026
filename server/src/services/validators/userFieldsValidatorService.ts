@@ -62,7 +62,7 @@ class UserFieldsValidatorService {
     }); 
   }
 
-  profilePhoto (profileImageFile: unknown, shouldThrowError: boolean = false): string {
+  profileImage (profileImageFile: unknown, shouldThrowError: boolean = false): string {
     const { fileValidatorService } = this.dependencies;
 
     const error = fileValidatorService.validate({
@@ -70,11 +70,8 @@ class UserFieldsValidatorService {
       maxAllowedSize: PHOTO_FILE_VALIDATION.allowedSize,
       allowedTypes: PHOTO_FILE_VALIDATION.allowedTypes,
       entityName: 'Profile image',
+      shouldThrowError
     });
-
-    if (error && shouldThrowError) {
-      throw new AppError(400, error);
-    }
 
     return error;
   }

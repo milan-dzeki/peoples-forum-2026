@@ -97,7 +97,7 @@ const profileSchema = new Schema({
     }],
     default: [],
     validate: {
-      validator: (hobbies: string[]) => hobbies.length <= hobbies.maxitems.value,
+      validator: (hobbiesList: string[]) => hobbiesList.length <= hobbies.maxitems.value,
       message: hobbies.maxitems.errorMsg
     }
   }

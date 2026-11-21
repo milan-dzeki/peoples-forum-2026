@@ -93,7 +93,7 @@ class UsersService {
   async updateProfileImage (userId: string, profileImageFile: unknown): Promise<string> {
     const { userFieldsValidatorService, cloudinaryManagementService } = this.dependencies;
 
-    userFieldsValidatorService.profilePhoto(profileImageFile, true);
+    userFieldsValidatorService.profileImage(profileImageFile, true);
     const user = await this.getByIdAndThrowIfNotFound(userId, `+${PROFILE_IMAGE_PUBLIC_ID}`);
 
     const oldProfileImagePublicId = user.profileImagePublicId;

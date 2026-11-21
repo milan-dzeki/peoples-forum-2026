@@ -88,7 +88,7 @@ class SignupService {
       }),
       ...(profileImageFile
         ? {
-            profilePhoto: userFieldsValidatorService.profilePhoto(profileImageFile)
+            profileImage: userFieldsValidatorService.profileImage(profileImageFile)
           }
         : {}),
     };
