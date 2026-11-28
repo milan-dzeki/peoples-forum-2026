@@ -1,8 +1,9 @@
-import AppError from '@/utils/appError';
 import { Country, State, City } from 'country-state-city';
+import type { CountryMinimal } from '@/types/location';
+import AppError from '@/utils/appError';
 
 class LocationService {
-  getCountries (): { name: string; isoCode: string; flag: string }[] {
+  getCountries (): CountryMinimal[] {
     const countries = Country.getAllCountries();
     return countries.map((country) => ({
       name: country.name,

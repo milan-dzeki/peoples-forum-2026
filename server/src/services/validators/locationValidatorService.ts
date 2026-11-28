@@ -1,4 +1,5 @@
 import type { LocationValidationResult } from '@/types/services/validators/locationValidatorService';
+import type { CountryMinimal } from '@/types/location';
 import AppError from '@/utils/appError';
 import LocationService from '@/services/locationService';
 
@@ -18,11 +19,7 @@ class LocationValidatorService {
     error: string;
   } | {
     success: true;
-    validatedCountry: {
-      name: string;
-      isoCode: string;
-      flag: string;
-    } | null;
+    validatedCountry: CountryMinimal | null;
   } {
     if (!field && !isRequired) {
       return { success: true, validatedCountry: null };
