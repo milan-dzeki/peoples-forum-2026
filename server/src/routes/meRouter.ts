@@ -2,10 +2,12 @@ import { Router } from 'express';
 import formidable from 'express-formidable';
 import UsersController from '@/controllers/usersController';
 import AuthMiddlewares from '@/middlewares/auth';
+import ProfileController from '@/controllers/profileController';
 
 interface Dependencies {
-  usersController: UsersController;
   authMiddlewares: AuthMiddlewares;
+  usersController: UsersController;
+  profileController: ProfileController;
 }
 
 class MeRouter {
@@ -16,7 +18,11 @@ class MeRouter {
   }
 
   private initRoutes(): void {
-    const { authMiddlewares, usersController } = this.dependencies;
+    const {
+      authMiddlewares,
+      usersController,
+      profileController
+    } = this.dependencies;
 
     this.router.use(authMiddlewares.isAuth);
 
@@ -25,6 +31,9 @@ class MeRouter {
     this.router.patch('/profile-image', usersController.removeProfileImage);
     this.router.patch('/password', usersController.changePassword);
     this.router.patch('/deactivation', usersController.deactivateAccount);
+
+    this.router.get('/profile', profileController.getMeProfile);
+    this.router.put('/profile', formidable(), profileController.update);
   }
 }
 

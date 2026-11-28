@@ -16,6 +16,7 @@ import TokenService from './tokenService';
 import PasswordService from './passwordService';
 import withTransaction from '@/utils/withTansaction';
 import UserFieldsValidatorService from '../validators/userFieldsValidatorService';
+import ProfileService from '../profileService';
 
 interface Dependencies {
   usersService: UsersService;
@@ -25,6 +26,7 @@ interface Dependencies {
   sessionService: SessionService;
   passwordService: PasswordService;
   userFieldsValidatorService: UserFieldsValidatorService;
+  profileService: ProfileService;
 }
 
 class SignupService {
@@ -63,30 +65,29 @@ class SignupService {
 
     const { fields, files } = request;
 
-    const firstNameVal = fields.firstName?.trim() ?? '';
-    const lastNameVal = fields.lastName?.trim() ?? '';
-    const emailVal = fields.email?.trim().toLowerCase() ?? '';
-    const passwordVal = fields.password ?? '';
-    const passwordConfirmVal = fields.passwordConfirm ?? '';
-    const profileImageFile = files?.profileImage;
-
     const  {
       userFieldsValidatorService,
       errorsService
     } = this.dependencies;
 
+    const firstNameResult = userFieldsValidatorService.firstName(fields.firstName);
+    const lastNameResult = userFieldsValidatorService.firstName(fields.lastName);
+    const passwordResult = userFieldsValidatorService.password(fields.password);
+    const emailVal = fields.email?.trim().toLowerCase() ?? '';
+    const profileImageFile = files?.profileImage;
+
     const errors = {
-      firstName: userFieldsValidatorService.firstName(firstNameVal),
-      lastName: userFieldsValidatorService.lastName(lastNameVal),
+      firstName: firstNameResult.success ? '' : firstNameResult.error,
+      lastName: lastNameResult.success ? '' : lastNameResult.error,
       email: await this.validateEmail(emailVal),
-      password: userFieldsValidatorService.password(passwordVal),
+      password: passwordResult.success ? '' : passwordResult.error,
       passwordConfirm: userFieldsValidatorService.passwordConfirm({
-        providedPassword: passwordVal,
-        providedPasswordConfirm: passwordConfirmVal,
+        providedPassword: fields.password,
+        providedPasswordConfirm: fields.passwordConfirm,
       }),
       ...(profileImageFile
         ? {
-            profilePhoto: userFieldsValidatorService.profilePhoto(profileImageFile)
+            profileImage: userFieldsValidatorService.profileImage(profileImageFile)
           }
         : {}),
     };
@@ -96,10 +97,10 @@ class SignupService {
 
     return {
       fields: {
-        firstName: firstNameVal,
-        lastName: lastNameVal,
+        firstName: firstNameResult.success ? firstNameResult.validatedField.trim() : '',
+        lastName: lastNameResult.success ? lastNameResult.validatedField.trim() : '',
         email: emailVal,
-        password: passwordVal,
+        password: passwordResult.success ? passwordResult.validatedField : '',
       },
       file: profileImageFile,
     };
@@ -131,7 +132,8 @@ class SignupService {
       usersService,
       tokenService,
       sessionService,
-      cloudinaryManagementService
+      cloudinaryManagementService,
+      profileService
     } = this.dependencies;
 
     try {
@@ -145,6 +147,7 @@ class SignupService {
 
       const newUser = await withTransaction<UserSchemaType>(async (session) => {
         const user = await usersService.create(createData, session);
+        await profileService.createOnSignup(user._id.toString(), session);
 
         await sessionService.create({
           user: user._id.toString(),

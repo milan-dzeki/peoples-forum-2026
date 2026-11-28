@@ -4,3 +4,14 @@ export interface CloudinaryFile {
 }
 
 export type ApiFilesType = { [fileName: string]: File & { path: string } } | undefined;
+
+export type ValidateStringResult = {
+  success: true;
+  validatedField: string
+}
+| {
+  success: false;
+  error: string
+};
+
+export type FileWithPath = File & { path: string };
