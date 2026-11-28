@@ -9,3 +9,9 @@ export interface StateMinimal {
   countryCode: string;
   isoCode: string;
 }
+
+export interface CityMinimal {
+  name: string;
+  countryCode: string;
+  stateCode: string;
+}

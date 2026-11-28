@@ -1,5 +1,5 @@
 import { Country, State, City } from 'country-state-city';
-import type { CountryMinimal, StateMinimal } from '@/types/location';
+import type { CityMinimal, CountryMinimal, StateMinimal } from '@/types/location';
 import AppError from '@/utils/appError';
 
 class LocationService {
@@ -20,11 +20,7 @@ class LocationService {
     return states.map((state) => ({ name: state.name, countryCode: state.countryCode, isoCode: state.isoCode }));
   }
 
-  getCitiesOfState (countryCode: unknown, stateCode: unknown): {
-    name: string;
-    countryCode: string;
-    stateCode: string;
-  }[] {
+  getCitiesOfState (countryCode: unknown, stateCode: unknown): CityMinimal[] {
     if (!countryCode || typeof countryCode !== 'string') {
       throw new AppError(400, 'Invalid country code provided.');
     }
@@ -41,11 +37,7 @@ class LocationService {
     }));
   }
 
-  getCitiesOfCountry (countryCode: unknown): {
-    name: string;
-    countryCode: string;
-    stateCode: string;
-  }[] {
+  getCitiesOfCountry (countryCode: unknown): CityMinimal[] {
     if (!countryCode || typeof countryCode !== 'string') {
       throw new AppError(400, 'Invalid country code provided.');
     }
