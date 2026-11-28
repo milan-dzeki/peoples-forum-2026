@@ -1,5 +1,5 @@
 import { Country, State, City } from 'country-state-city';
-import type { CountryMinimal } from '@/types/location';
+import type { CountryMinimal, StateMinimal } from '@/types/location';
 import AppError from '@/utils/appError';
 
 class LocationService {
@@ -12,7 +12,7 @@ class LocationService {
     }));
   }
 
-  getStatesOfCountry (countryCode: unknown): { name: string; countryCode: string; isoCode: string }[] {
+  getStatesOfCountry (countryCode: unknown): StateMinimal[] {
     if (!countryCode || typeof countryCode !== 'string') {
       throw new AppError(400, 'Invalid country code provided.');
     }
