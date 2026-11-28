@@ -1,21 +1,30 @@
-import { PROFILE_FIELD_NAMES } from '@/constants/profile';
+import type { ValidatedFields, ValidateFieldParams } from '@/types/services/validators/profileFieldsValidatorService';
+import type { FileWithPath, ValidateStringResult } from '@/types/common';
+import { ALLOWED_PROFILE_FIELD_NAMES, PROFILE_FIELD_NAMES } from '@/constants/profile';
 import profileModelValidationConfig from '@/dataConfigs/modelValidators/profileModelValidationConfig';
+import { PHOTO_FILE_VALIDATION } from '@/dataConfigs/fileValidationConfigs';
 import AppError from '@/utils/appError';
 import StringRequestFieldValidatorService from '@/services/validators/stringRequestFieldValidatorService';
 import FileValidatorService from './fileValidatorService';
-import { PHOTO_FILE_VALIDATION } from '@/dataConfigs/fileValidationConfigs';
 import LocationService from '../locationService';
+import ErrorsService from '../errorsService';
+import LocationValidatorService from './locationValidatorService';
 
 const {
   DESCRIPTION,
   OCCUPATION,
-  HOBBIES
+  HOBBIES,
+  COUNTRY,
+  STATE,
+  CITY
 } = PROFILE_FIELD_NAMES;
 
 interface Dependencies {
   stringRequestFieldValidatorService: StringRequestFieldValidatorService;
   fileValidatorService: FileValidatorService;
   locationService: LocationService;
+  errorsService: ErrorsService;
+  locationValidatorService: LocationValidatorService;
 }
 
 class ProfileFieldsValidatorService {
@@ -24,10 +33,12 @@ class ProfileFieldsValidatorService {
   private validateTextField ({
     field,
     fieldName,
+    canBeEmptyString = false,
     shouldThrowError = false
   }: {
     field: unknown;
     fieldName: typeof DESCRIPTION | typeof OCCUPATION | typeof HOBBIES,
+    canBeEmptyString?: boolean;
     shouldThrowError?: boolean;
   }) {
     const { stringRequestFieldValidatorService } = this.dependencies;
@@ -44,61 +55,89 @@ class ProfileFieldsValidatorService {
         minlength,
         maxlength
       },
-      shouldThrowError
+      shouldThrowError,
+      canBeEmptyString
     });
   }
 
-  [DESCRIPTION] (field: unknown, shouldThrowError: boolean = false): string {
+  validateDescription ({
+    field,
+    shouldThrowError = false,
+    canBeEmptyString = false
+  }: ValidateFieldParams): ValidateStringResult {
     return this.validateTextField({
       field,
       fieldName: DESCRIPTION,
-      shouldThrowError
+      shouldThrowError,
+      canBeEmptyString
     });
   }
 
-  [OCCUPATION] (field: unknown, shouldThrowError: boolean = false): string {
+  validateOccupation ({
+    field,
+    shouldThrowError = false,
+    canBeEmptyString = false
+  }: ValidateFieldParams): ValidateStringResult {
     return this.validateTextField({
       field,
       fieldName: OCCUPATION,
-      shouldThrowError
+      shouldThrowError,
+      canBeEmptyString
     }); 
   }
 
-  [HOBBIES] (list: unknown, shouldThrowError: boolean = false): string {
+  validateHobbies  (list: unknown, shouldThrowError: boolean = false): {
+    success: false;
+    error: string
+  } | { success: true; validatedHobies: string[] } {
     const hobbiesConfig = profileModelValidationConfig[HOBBIES];
 
-    if (!Array.isArray(list)) {
+    if (typeof list !== 'string') {
       if (shouldThrowError) {
         throw new AppError(422, hobbiesConfig.invalidListErrorMsg);
       }
 
-      return hobbiesConfig.invalidListErrorMsg;
+      return { success: false, error: hobbiesConfig.invalidListErrorMsg };
     }
 
-    if (list.length > hobbiesConfig.maxitems.value) {
+    const parsedList = JSON.parse(list);
+
+    if (!Array.isArray(parsedList)) {
+      if (shouldThrowError) {
+        throw new AppError(422, hobbiesConfig.invalidListErrorMsg);
+      }
+
+      return { success: false, error: hobbiesConfig.invalidListErrorMsg };
+    }
+
+    if (parsedList.length === 0) {
+      return { success: true, validatedHobies: [] };
+    }
+
+    if (parsedList.length > hobbiesConfig.maxitems.value) {
       if (shouldThrowError) {
         throw new AppError(422, hobbiesConfig.maxitems.errorMsg);
       }
 
-      return hobbiesConfig.maxitems.errorMsg;
+      return { success: false, error: hobbiesConfig.maxitems.errorMsg };
     }
 
-    for (const hobbie of list) {
-      const errorMsg = this.validateTextField({
+    for (const hobbie of parsedList) {
+      const result = this.validateTextField({
         field: hobbie,
         fieldName: HOBBIES,
         shouldThrowError
       });
 
-      if (errorMsg) {
-        return errorMsg;
+      if (!result.success) {
+        return result;
       }
     }
 
-    return '';
+    return { success: true, validatedHobies: parsedList };;
   }
 
-  bannerImage (profileImageFile: unknown, shouldThrowError: boolean = false): string {
+  validateBannerImage (profileImageFile: unknown, shouldThrowError: boolean = false): string {
     const { fileValidatorService } = this.dependencies;
 
     const error = fileValidatorService.validate({
@@ -112,144 +151,93 @@ class ProfileFieldsValidatorService {
     return error;
   }
 
-  countryStateCity (fields: unknown, shouldThrowError: boolean = false): string {
+  validateBodyForUpdateFull (
+    fields: unknown, 
+    bannerImageFile: FileWithPath | undefined
+  ): ValidatedFields {
+    const {
+      errorsService,
+      stringRequestFieldValidatorService,
+      locationValidatorService
+    } = this.dependencies;
+
     if (!fields || typeof fields !== 'object') {
-      const errorMsg = 'Invalid location data provided.';
-
-      if (shouldThrowError) {
-        throw new AppError(422, errorMsg);
-      }
-
-      return errorMsg;
+      throw new AppError(400, 'Request invalid. No data found');
     }
 
-    if (!('country' in fields) || typeof fields.country !== 'string') {
-      const errorMsg = 'Country not provided.';
+    const providedFieldNames = Object.keys(fields);
 
-      if (shouldThrowError) {
-        throw new AppError(422, errorMsg);
-      }
-
-      return errorMsg;
+    if (
+      !ALLOWED_PROFILE_FIELD_NAMES.every((fieldName) =>
+        providedFieldNames.includes(fieldName)
+      ) ||
+      !providedFieldNames.every((fieldName) =>
+        ALLOWED_PROFILE_FIELD_NAMES.includes(fieldName)
+      )
+    ) {
+      throw new AppError(422, 'Invalid field names provided.');
     }
 
-    const { locationService } = this.dependencies;
+    const fieldsCast = fields as Record<string, unknown>;
 
-    const country = fields.country;
+    const descriptionResult = this.validateDescription({
+      field: fieldsCast[DESCRIPTION],
+      canBeEmptyString: true
+    });
 
-    const targetCountry = locationService
-      .getCountries()
-      .find((item) => item.name.toLowerCase() === country.toLowerCase());
+    const occupationResult = this.validateOccupation({
+      field: fieldsCast[OCCUPATION],
+      canBeEmptyString: true
+    });
 
-    if (!targetCountry) {
-      const errorMsg = 'Invalid country name provided';
+    const hobbiesResult = this.validateHobbies(fieldsCast[HOBBIES]);
 
-      if (shouldThrowError) {
-        throw new AppError(422, errorMsg);
+    const locationResult = locationValidatorService.validate({
+      fields: {
+        [COUNTRY]: fieldsCast[COUNTRY],
+        [STATE]: fieldsCast[STATE],
+        [CITY]: fieldsCast[CITY]
       }
+    });
 
-      return errorMsg;
-    }
+    const errors = {
+      description: descriptionResult.success ? '' : descriptionResult.error,
+      occupation: occupationResult.success ? '' : occupationResult.error,
+      hobbies: hobbiesResult.success ? '' : hobbiesResult.error,
+      location: locationResult.success ? '' : locationResult.error,
+      bannerImage: fieldsCast.removeBannerImage || !bannerImageFile
+        ? null
+        : this.validateBannerImage(bannerImageFile)
+    };
 
-    const countryCode = targetCountry.isoCode;
+    errorsService.throwFieldsErrorIfDataInvalid(errors);
 
-    if ('state' in fields) {
-      if (countryCode !== 'US') {
-        const errorMsg = 'States are only supported for US.';
-
-        if (shouldThrowError) {
-          throw new AppError(400, errorMsg);
-        }
-
-        return errorMsg;
-      }
-      const providedState = fields.state;
-
-      if (typeof providedState !== 'string') {
-        const errorMsg = 'Invalid state provided.'
-
-        if (shouldThrowError) {
-          throw new AppError(422, errorMsg);
-        }
-
-        return errorMsg;
-      }
-
-      const targetState = locationService
-        .getStatesOfCountry(countryCode)
-        .find((state) => state.name.toLowerCase() === providedState.toLowerCase());
-
-      if (!targetState) {
-        const errorMsg = 'State not found in list.';
-
-        if (shouldThrowError) {
-          throw new AppError(422, errorMsg);
-        }
-
-        return errorMsg;
-      }
-
-      const stateCode = targetState.isoCode;
-      
-
-      if ('city' in fields) {
-        const providedCity = fields.city;
-
-        if (typeof providedCity !== 'string') {
-          const errorMsg = 'Invalid city provided.'
-
-          if (shouldThrowError) {
-            throw new AppError(422, errorMsg);
-          }
-
-          return errorMsg;
-        }
-
-        const targetCity = locationService
-          .getCitiesOfState(countryCode, stateCode)
-          .find((city) => city.name.toLowerCase() === providedCity.toLowerCase());
-
-        if (!targetCity) {
-          const errorMsg = 'City not found in list.';
-
-          if (shouldThrowError) {
-            throw new AppError(422, errorMsg);
-          }
-
-          return errorMsg;
-        }
-      }
-    } else {
-      if ('city' in fields) {
-        const providedCity = fields.city;
-
-        if (typeof providedCity !== 'string') {
-          const errorMsg = 'Invalid city provided.'
-
-          if (shouldThrowError) {
-            throw new AppError(422, errorMsg);
-          }
-
-          return errorMsg;
-        }
-
-        const targetCity = locationService
-          .getCitiesOfCountry(countryCode)
-          .find((city) => city.name.toLowerCase() === providedCity.toLowerCase());
-
-        if (!targetCity) {
-          const errorMsg = 'City not found in list.';
-
-          if (shouldThrowError) {
-            throw new AppError(422, errorMsg);
-          }
-
-          return errorMsg;
-        }
-      }
-    }
-
-    return '';
+    return {
+      fields: {
+        description: stringRequestFieldValidatorService.extractStringResult({
+          result: descriptionResult,
+          setToNullIfEmpty: true
+        }),
+        occupation: stringRequestFieldValidatorService.extractStringResult({
+          result: occupationResult,
+          setToNullIfEmpty: true
+        }),
+        hobbies: hobbiesResult.success
+          ? hobbiesResult.validatedHobies
+          : [],
+        country: locationResult.success
+          ? locationResult.validatedFields.country
+          : null,
+        state: locationResult.success
+          ? locationResult.validatedFields.state
+          : null,
+        city: locationResult.success
+          ? locationResult.validatedFields.city
+          : null,
+        shouldRemoveBannerImage: !!fieldsCast.removeBannerImage
+      },
+      bannerImageFile: bannerImageFile ?? null,
+    };
   }
 }
 

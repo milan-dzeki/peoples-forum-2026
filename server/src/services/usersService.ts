@@ -70,16 +70,19 @@ class UsersService {
   }): Promise<{ firstName: string; lastName: string; fullName: string }> {
     const { userFieldsValidatorService, errorsService } = this.dependencies;
 
+    const firstNameResult = userFieldsValidatorService.firstName(firstName);
+    const lastNameResult = userFieldsValidatorService.lastName(lastName);
+
     const errors = {
-      firstName: userFieldsValidatorService.firstName(firstName),
-      lastName: userFieldsValidatorService.lastName(lastName)
+      firstName: firstNameResult.success ? '' : firstNameResult.error,
+      lastName: lastNameResult.success ? '' : lastNameResult.error
     };
   
     errorsService.throwFieldsErrorIfDataInvalid(errors);
 
     const user = await this.getByIdAndThrowIfNotFound(userId);
-    user.firstName = (firstName as string).trim();
-    user.lastName = (lastName as string).trim();
+    user.firstName = firstNameResult.success ? firstNameResult.validatedField.trim() : '';
+    user.lastName = lastNameResult.success ? lastNameResult.validatedField.trim() : '';
     user.fullName = `${user.firstName} ${user.lastName}`;
     await user.save();
 

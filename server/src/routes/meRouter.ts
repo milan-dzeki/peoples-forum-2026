@@ -33,6 +33,7 @@ class MeRouter {
     this.router.patch('/deactivation', usersController.deactivateAccount);
 
     this.router.get('/profile', profileController.getMeProfile);
+    this.router.put('/profile', formidable(), profileController.update);
   }
 }
 

@@ -1,16 +1,22 @@
+import type { ValidateStringResult } from '@/types/common';
 import { type StringRequestFieldValidatorServiceParams } from '@/types/services/validators/stringRequestFieldValidatorService';
 import AppError from '@/utils/appError';
 
 class StringRequestFieldValidatorService {
-  private handleResult ({ errors, shouldThrowError }: {
+  private handleResult ({ field, errors, shouldThrowError }: {
+    field?: string;
     errors: string[];
     shouldThrowError: boolean
-  }): string {
+  }): ValidateStringResult {
     if (shouldThrowError && errors.length > 0) {
       throw new AppError(400, errors[0] ?? 'Validation error');
     }
 
-    return errors.join('. ');
+    const errorMsg = errors.join('. ');
+
+    return errorMsg.trim().length > 0 || field === undefined
+      ? { success: false, error: errorMsg }
+      : { success: true, validatedField: field }
   }
 
   validate ({
@@ -18,13 +24,23 @@ class StringRequestFieldValidatorService {
     options = {},
     fieldName,
     requiredErrorMsg,
-    shouldThrowError = false
-  }: StringRequestFieldValidatorServiceParams): string {
+    shouldThrowError = false,
+    canBeEmptyString = false
+  }: StringRequestFieldValidatorServiceParams): ValidateStringResult {
     const errors: string[] = [];
 
-    if (typeof field !== 'string' || field.trim().length === 0) {
-      errors.push(requiredErrorMsg ??`Invalid ${fieldName ?? 'field'}: text is required.`);
+    if (typeof field !== 'string') {
+      errors.push(requiredErrorMsg ?? `Invalid ${fieldName ?? 'field'}: text is required.`);
       return this.handleResult({ errors, shouldThrowError });
+    }
+
+    if (field.trim().length === 0) {
+      if (!canBeEmptyString) {
+        errors.push(requiredErrorMsg ?? `Invalid ${fieldName ?? 'field'}: text is required.`);
+        return this.handleResult({ errors, shouldThrowError });
+      }
+
+      return { success: true, validatedField: field };
     }
 
     const value = field.trim();
@@ -44,7 +60,16 @@ class StringRequestFieldValidatorService {
       }
     }
 
-    return this.handleResult({ errors, shouldThrowError });
+    return this.handleResult({ field, errors, shouldThrowError });
+  }
+
+  extractStringResult ({ result, setToNullIfEmpty = false }: {
+    result: ValidateStringResult;
+    setToNullIfEmpty?: boolean;
+  }): string | null {
+    const reduced = result.success ? result.validatedField : '';
+
+    return setToNullIfEmpty && !reduced ? null : reduced;
   }
 }
 

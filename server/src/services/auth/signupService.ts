@@ -65,26 +65,25 @@ class SignupService {
 
     const { fields, files } = request;
 
-    const firstNameVal = fields.firstName?.trim() ?? '';
-    const lastNameVal = fields.lastName?.trim() ?? '';
-    const emailVal = fields.email?.trim().toLowerCase() ?? '';
-    const passwordVal = fields.password ?? '';
-    const passwordConfirmVal = fields.passwordConfirm ?? '';
-    const profileImageFile = files?.profileImage;
-
     const  {
       userFieldsValidatorService,
       errorsService
     } = this.dependencies;
 
+    const firstNameResult = userFieldsValidatorService.firstName(fields.firstName);
+    const lastNameResult = userFieldsValidatorService.firstName(fields.lastName);
+    const passwordResult = userFieldsValidatorService.password(fields.password);
+    const emailVal = fields.email?.trim().toLowerCase() ?? '';
+    const profileImageFile = files?.profileImage;
+
     const errors = {
-      firstName: userFieldsValidatorService.firstName(firstNameVal),
-      lastName: userFieldsValidatorService.lastName(lastNameVal),
+      firstName: firstNameResult.success ? '' : firstNameResult.error,
+      lastName: lastNameResult.success ? '' : lastNameResult.error,
       email: await this.validateEmail(emailVal),
-      password: userFieldsValidatorService.password(passwordVal),
+      password: passwordResult.success ? '' : passwordResult.error,
       passwordConfirm: userFieldsValidatorService.passwordConfirm({
-        providedPassword: passwordVal,
-        providedPasswordConfirm: passwordConfirmVal,
+        providedPassword: fields.password,
+        providedPasswordConfirm: fields.passwordConfirm,
       }),
       ...(profileImageFile
         ? {
@@ -98,10 +97,10 @@ class SignupService {
 
     return {
       fields: {
-        firstName: firstNameVal,
-        lastName: lastNameVal,
+        firstName: firstNameResult.success ? firstNameResult.validatedField.trim() : '',
+        lastName: lastNameResult.success ? lastNameResult.validatedField.trim() : '',
         email: emailVal,
-        password: passwordVal,
+        password: passwordResult.success ? passwordResult.validatedField : '',
       },
       file: profileImageFile,
     };

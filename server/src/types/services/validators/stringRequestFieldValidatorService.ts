@@ -19,4 +19,5 @@ export interface StringRequestFieldValidatorServiceParams {
   requiredErrorMsg?: string;
   fieldName?: string;
   shouldThrowError?: boolean;
+  canBeEmptyString?: boolean;
 }
