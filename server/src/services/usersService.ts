@@ -10,6 +10,7 @@ import { RESOURCE_TYPES } from '@/constants/cloudinary';
 import SessionService from './auth/sessionService';
 import withTransaction from '@/utils/withTansaction';
 import PasswordService from './auth/passwordService';
+import StringRequestFieldValidatorService from './validators/stringRequestFieldValidatorService';
 
 const { EMAIL, PASSWORD, PROFILE_IMAGE_PUBLIC_ID } = USER_FIELD_NAMES;
 
@@ -19,6 +20,7 @@ interface Dependencies {
   cloudinaryManagementService: CloudinaryManagementService;
   sessionService: SessionService;
   passwordService: PasswordService;
+  stringRequestFieldValidatorService: StringRequestFieldValidatorService;
 }
 
 class UsersService {
@@ -68,7 +70,11 @@ class UsersService {
     firstName: unknown;
     lastName: unknown;
   }): Promise<{ firstName: string; lastName: string; fullName: string }> {
-    const { userFieldsValidatorService, errorsService } = this.dependencies;
+    const {
+      userFieldsValidatorService,
+      errorsService,
+      stringRequestFieldValidatorService
+    } = this.dependencies;
 
     const firstNameResult = userFieldsValidatorService.firstName(firstName);
     const lastNameResult = userFieldsValidatorService.lastName(lastName);
@@ -81,8 +87,14 @@ class UsersService {
     errorsService.throwFieldsErrorIfDataInvalid(errors);
 
     const user = await this.getByIdAndThrowIfNotFound(userId);
-    user.firstName = firstNameResult.success ? firstNameResult.validatedField.trim() : '';
-    user.lastName = lastNameResult.success ? lastNameResult.validatedField.trim() : '';
+    user.firstName = stringRequestFieldValidatorService.extractStringResult({
+      result: firstNameResult,
+      shouldTrim: true
+    });
+    user.lastName = stringRequestFieldValidatorService.extractStringResult({
+      result: lastNameResult,
+      shouldTrim: true
+    });
     user.fullName = `${user.firstName} ${user.lastName}`;
     await user.save();
 

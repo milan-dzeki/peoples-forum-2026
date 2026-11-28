@@ -216,10 +216,12 @@ class ProfileFieldsValidatorService {
       fields: {
         description: stringRequestFieldValidatorService.extractStringResult({
           result: descriptionResult,
+          shouldTrim: true,
           setToNullIfEmpty: true
         }),
         occupation: stringRequestFieldValidatorService.extractStringResult({
           result: occupationResult,
+          shouldTrim: true,
           setToNullIfEmpty: true
         }),
         hobbies: hobbiesResult.success

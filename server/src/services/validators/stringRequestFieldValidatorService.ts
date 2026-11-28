@@ -63,11 +63,28 @@ class StringRequestFieldValidatorService {
     return this.handleResult({ field, errors, shouldThrowError });
   }
 
-  extractStringResult ({ result, setToNullIfEmpty = false }: {
+  extractStringResult(params: {
     result: ValidateStringResult;
+    shouldTrim?: boolean;
+    setToNullIfEmpty?: false;
+  }): string;
+  extractStringResult(params: {
+    result: ValidateStringResult;
+    shouldTrim?: boolean;
+    setToNullIfEmpty: true;
+  }): string | null;
+  extractStringResult({
+    result,
+    shouldTrim = false,
+    setToNullIfEmpty = false
+  }: {
+    result: ValidateStringResult;
+    shouldTrim?: boolean;
     setToNullIfEmpty?: boolean;
   }): string | null {
-    const reduced = result.success ? result.validatedField : '';
+    const reduced = result.success
+      ? (shouldTrim ? result.validatedField.trim() : result.validatedField)
+      : '';
 
     return setToNullIfEmpty && !reduced ? null : reduced;
   }

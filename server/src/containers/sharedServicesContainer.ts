@@ -44,7 +44,8 @@ const usersService = new UsersService({
   errorsService,
   cloudinaryManagementService,
   passwordService,
-  sessionService
+  sessionService,
+  stringRequestFieldValidatorService
 });
 
 const profileService = new ProfileService({
