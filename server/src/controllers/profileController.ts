@@ -60,6 +60,25 @@ class ProfileController {
       data: { description: updatedDescription }
     });
   });
+
+  updateOccupation = catchAsync (async (
+    request: RequestWithUserId,
+    response: Response
+  ) => {
+    const userId = request.userId;
+    const newOccupation = request.body?.occupation ?? '';
+
+    const updatedDescription = await this.profileService.updateOccupation(
+      userId,
+      newOccupation
+    );
+
+    return response.status(200).json({
+      status: 'success',
+      message: 'Profile occupation updated successfully.',
+      data: { occupation: updatedDescription }
+    });
+  });
 }
 
 export default ProfileController;

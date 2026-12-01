@@ -123,6 +123,25 @@ class ProfileService {
 
     return profile.description;
   }
+
+  async updateOccupation (userId: string, newOccupation: string): Promise<string | null> {
+    const { profileFieldsValidatorService } = this.dependencies;
+
+    const profile = await this.getByUser(userId);
+
+    profileFieldsValidatorService.validateOccupation({
+      field: newOccupation,
+      shouldThrowError: true,
+      canBeEmptyString: true
+    });
+
+    const trimed = newOccupation.trim();
+
+    profile.occupation = trimed ?? null;
+    await profile.save();
+
+    return profile.occupation;
+  }
 }
 
 export default ProfileService;

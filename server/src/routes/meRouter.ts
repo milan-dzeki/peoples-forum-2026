@@ -37,6 +37,7 @@ class MeRouter {
     this.router.get('/profile', profileController.getMeProfile);
     this.router.put('/profile', formidable(), profileController.update);
     this.router.patch('/profile/description', profileController.updateDescription);
+    this.router.patch('/profile/occupation', profileController.updateOccupation);
   }
 }
 
