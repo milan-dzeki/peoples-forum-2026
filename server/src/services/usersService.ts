@@ -1,6 +1,7 @@
+import type { ClientSession } from 'mongoose';
 import User, { type UserSchemaType } from '@/models/users/userModel';
 import { USER_FIELD_NAMES } from '@/constants/users';
-import type { ClientSession } from 'mongoose';
+import type { FileWithPath } from '@/types/common';
 import type { CreateUserData } from '@/types/services/usersService';
 import AppError from '@/utils/appError';
 import UserFieldsValidatorService from '@/services/validators/userFieldsValidatorService';
@@ -114,7 +115,7 @@ class UsersService {
     const oldProfileImagePublicId = user.profileImagePublicId;
 
     const uploadedProfileImage = await cloudinaryManagementService.uploadSingleFile({
-      file: profileImageFile as File & { path: string },
+      file: profileImageFile as FileWithPath,
       resourceType: RESOURCE_TYPES.IMAGE
     });
 

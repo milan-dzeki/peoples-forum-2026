@@ -2,6 +2,7 @@ import { isEmail } from 'validator';
 import type { UserSchemaType } from '@/models/users/userModel';
 import type { SignupRequestFields, SignupServiceParams } from '@/types/services/auth/signupService';
 import type { CreateUserData } from '@/types/services/usersService';
+import type { FileWithPath } from '@/types/common';
 import { SIGNUP_ALLOWED_FIELD_NAMES } from '@/constants/users';
 import { RESOURCE_TYPES } from '@/constants/cloudinary';
 import { REFRESH_TOKEN } from '@/dataConfigs/tokens';
@@ -54,7 +55,7 @@ class SignupService {
     return '';
   }
 
-  private async validate (request: SignupServiceParams): Promise<{ fields: SignupRequestFields; file: File & { path: string } | undefined }> {
+  private async validate (request: SignupServiceParams): Promise<{ fields: SignupRequestFields; file: FileWithPath | undefined }> {
     if (!request || !request.fields) {
       throw new AppError(400, 'Request invalid. No data found');
     }
@@ -106,7 +107,7 @@ class SignupService {
     };
   }
 
-  private async prepareUserData ({ fields, file }: { fields: SignupRequestFields; file: File & { path: string } | undefined }): Promise<CreateUserData> {
+  private async prepareUserData ({ fields, file }: { fields: SignupRequestFields; file: FileWithPath | undefined }): Promise<CreateUserData> {
     const { passwordService, cloudinaryManagementService } = this.dependencies;
 
     const hashedPassword = await passwordService.hashPassword(fields.password);

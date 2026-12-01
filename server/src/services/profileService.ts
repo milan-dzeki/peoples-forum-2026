@@ -1,4 +1,5 @@
 import type { ClientSession } from 'mongoose';
+import type { FileWithPath } from '@/types/common';
 import Profile, { type ProfileSchemaType, type ProfileLean } from '@/models/profileModel';
 import AppError from '@/utils/appError';
 import ProfileFieldsValidatorService from './validators/profileFieldsValidatorService';
@@ -51,7 +52,7 @@ class ProfileService {
   }: {
     userId: string;
     fields: unknown;
-    bannerImageFile: File & { path: string } | undefined
+    bannerImageFile: FileWithPath | undefined
   }) {
     const { profileFieldsValidatorService } = this.dependencies;
 
