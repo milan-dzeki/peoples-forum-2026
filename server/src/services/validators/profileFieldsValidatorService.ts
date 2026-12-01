@@ -62,14 +62,13 @@ class ProfileFieldsValidatorService {
 
   validateDescription ({
     field,
-    shouldThrowError = false,
-    canBeEmptyString = false
+    shouldThrowError = false
   }: ValidateFieldParams): ValidateStringResult {
     return this.validateTextField({
       field,
       fieldName: DESCRIPTION,
       shouldThrowError,
-      canBeEmptyString
+      canBeEmptyString: true
     });
   }
 
@@ -181,8 +180,7 @@ class ProfileFieldsValidatorService {
     const fieldsCast = fields as Record<string, unknown>;
 
     const descriptionResult = this.validateDescription({
-      field: fieldsCast[DESCRIPTION],
-      canBeEmptyString: true
+      field: fieldsCast[DESCRIPTION]
     });
 
     const occupationResult = this.validateOccupation({

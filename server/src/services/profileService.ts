@@ -104,6 +104,25 @@ class ProfileService {
 
     return profile;
   }
+
+  async updateDescription (userId: string, newDescription: string): Promise<string | null> {
+    const { profileFieldsValidatorService } = this.dependencies;
+
+    const profile = await this.getByUser(userId);
+
+    profileFieldsValidatorService.validateDescription({
+      field: newDescription,
+      shouldThrowError: true,
+      canBeEmptyString: true
+    });
+
+    const trimed = newDescription.trim();
+
+    profile.description = trimed ?? null;
+    await profile.save();
+
+    return profile.description;
+  }
 }
 
 export default ProfileService;

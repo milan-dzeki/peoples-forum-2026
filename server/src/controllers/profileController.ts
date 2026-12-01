@@ -41,6 +41,25 @@ class ProfileController {
       data: { profile: updated }
     });
   });
+
+  updateDescription = catchAsync (async (
+    request: RequestWithUserId,
+    response: Response
+  ) => {
+    const userId = request.userId;
+    const newDescription = request.body?.description ?? '';
+
+    const updatedDescription = await this.profileService.updateDescription(
+      userId,
+      newDescription
+    );
+
+    return response.status(200).json({
+      status: 'success',
+      message: 'Profile description updated successfully.',
+      data: { description: updatedDescription }
+    });
+  });
 }
 
 export default ProfileController;
