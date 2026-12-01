@@ -29,7 +29,7 @@ class ProfileController {
     const fields = request.fields;
     const bannerImageFile = request.files?.bannerImageFile as FileWithPath | undefined;
 
-    const updated = await this.profileService.updateFull({
+    const updated = await this.profileService.update({
       userId,
       fields,
       bannerImageFile

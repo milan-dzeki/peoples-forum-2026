@@ -2,16 +2,8 @@ import type { ClientSession } from 'mongoose';
 import Profile, { type ProfileSchemaType, type ProfileLean } from '@/models/profileModel';
 import AppError from '@/utils/appError';
 import ProfileFieldsValidatorService from './validators/profileFieldsValidatorService';
-import { ProfileUpdateFields } from '@/types/profile';
-import { CloudinaryFile } from '@/types/common';
 import CloudinaryManagementService from './cloudinaryManagementService';
 import { RESOURCE_TYPES } from '@/constants/cloudinary';
-import { PROFILE_FIELD_NAMES } from '@/constants/profile';
-
-const {
-  BANNER_IMAGE_URL,
-  BANNER_IMAGE_PUBLIC_ID
-} = PROFILE_FIELD_NAMES;
 
 interface Dependencies {
   profileFieldsValidatorService: ProfileFieldsValidatorService;
@@ -31,7 +23,7 @@ class ProfileService {
   }
 
   async getByUser (userId: string): Promise<ProfileSchemaType> {
-    const profile = await Profile.findOne({ user: userId }).select('-__v');
+    const profile = await Profile.findOne({ user: userId });
     if (!profile) {
       throw new AppError(404, 'Profile not found.');
     }
@@ -52,43 +44,7 @@ class ProfileService {
     }
   }
 
-  async update (userId: string, data: ProfileUpdateFields): Promise<ProfileSchemaType> {
-    const { cloudinaryManagementService } = this.dependencies;
-
-    let uploadedBannerImage: CloudinaryFile | null = null;
-
-    if (data.bannerImageFile && !data.fields.shouldRemoveBannerImage) {
-      uploadedBannerImage = await cloudinaryManagementService.uploadSingleFile({
-        file: data.bannerImageFile,
-        resourceType: RESOURCE_TYPES.IMAGE
-      });
-    }
-
-    const updateFields = Object.fromEntries(
-      Object.entries(data.fields).filter(([key]) =>
-        key !== 'shouldRemoveBannerImage' && key !== 'bannerImageFile'
-      )
-    );
-
-    if (uploadedBannerImage) {
-      updateFields[BANNER_IMAGE_URL] = uploadedBannerImage.secure_url;
-      updateFields[BANNER_IMAGE_PUBLIC_ID] = uploadedBannerImage.public_id;
-    }
-
-    const updated = await Profile.findOneAndUpdate(
-      { user: userId },
-      { $set: updateFields },
-      { returnDocument: 'after', runValidators: true }
-    );
-
-    if (!updated) {
-      throw new AppError(404, 'Profile not found.');
-    }
-
-    return updated;
-  }
-
-  async updateFull ({
+  async update ({
     userId,
     fields,
     bannerImageFile
@@ -104,8 +60,48 @@ class ProfileService {
       bannerImageFile
     );
 
-    const updated = await this.update(userId, validatedData);
-    return updated;
+    const { cloudinaryManagementService } = this.dependencies;
+
+    const profile = await this.getByUser(userId);
+
+    const shouldRemoveBannerImage = validatedData.fields.shouldRemoveBannerImage;
+
+    if (bannerImageFile || shouldRemoveBannerImage) {
+      const oldBannerImagePublicId = profile.bannerImagePublicId;
+      
+      if (shouldRemoveBannerImage) {
+        profile.bannerImageUrl = null;
+        profile.bannerImagePublicId = null;
+      }
+
+      if (bannerImageFile) {
+        const uploadedBannerImage = await cloudinaryManagementService.uploadSingleFile({
+          file: bannerImageFile,
+          resourceType: RESOURCE_TYPES.IMAGE
+        });
+
+        profile.bannerImageUrl = uploadedBannerImage.secure_url;
+        profile.bannerImagePublicId = uploadedBannerImage.public_id;
+      }
+
+      if (oldBannerImagePublicId) {
+        await cloudinaryManagementService.deleteSingleFile({
+          publicId: oldBannerImagePublicId,
+          resourceType: RESOURCE_TYPES.IMAGE
+        });
+      }
+    }
+
+    profile.description = validatedData.fields.description;
+    profile.occupation = validatedData.fields.occupation;
+    profile.hobbies = validatedData.fields.hobbies;
+    profile.country = validatedData.fields.country;
+    profile.state = validatedData.fields.state;
+    profile.city = validatedData.fields.city;
+
+    await profile.save();
+
+    return profile;
   }
 }
 
