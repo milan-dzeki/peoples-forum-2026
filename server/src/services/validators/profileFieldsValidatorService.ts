@@ -138,7 +138,13 @@ class ProfileFieldsValidatorService {
         return { success: true, validatedHobies: [] };
       }
 
-      return { success: false, error: 'No hobbies added' };
+      const error = 'No hobbies provided.';
+
+      if (shouldThrowError) {
+        throw new AppError(400, error);
+      }
+
+      return { success: false, error };
     }
 
     if (actionType !== HOBBIES_ACTIONS.REMOVE) {
@@ -158,8 +164,6 @@ class ProfileFieldsValidatorService {
     const profileHobbiesSet = new Set(profileHobbies);
 
     for (const hobbie of parsedList) {
-      
-    console.log(actionType, profileHobbiesSet, hobbie, profileHobbiesSet.has(hobbie))
       const result = this.validateTextField({
         field: hobbie,
         fieldName: HOBBIES,
