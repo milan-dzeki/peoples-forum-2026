@@ -18,3 +18,11 @@ export const ALLOWED_PROFILE_FIELD_NAMES: string[] = [
   PROFILE_FIELD_NAMES.OCCUPATION,
   PROFILE_FIELD_NAMES.HOBBIES
 ];
+
+export const HOBBIES_ACTIONS = {
+  ADD: 'add',
+  REMOVE: 'remove',
+  UPDATE: 'update'
+} as const;
+
+export type HobbiesAction = typeof HOBBIES_ACTIONS[keyof typeof HOBBIES_ACTIONS];

@@ -38,6 +38,9 @@ class MeRouter {
     this.router.put('/profile', formidable(), profileController.update);
     this.router.patch('/profile/description', profileController.updateDescription);
     this.router.patch('/profile/occupation', profileController.updateOccupation);
+    this.router.patch('/profile/hobbies', profileController.addHobbies);
+    this.router.delete('/profile/hobbies', profileController.removeHobbies);
+    this.router.put('/profile/hobbies', profileController.updateHobbies);
   }
 }
 

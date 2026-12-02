@@ -5,6 +5,7 @@ import AppError from '@/utils/appError';
 import ProfileFieldsValidatorService from './validators/profileFieldsValidatorService';
 import CloudinaryManagementService from './cloudinaryManagementService';
 import { RESOURCE_TYPES } from '@/constants/cloudinary';
+import { HOBBIES_ACTIONS } from '@/constants/profile';
 
 interface Dependencies {
   profileFieldsValidatorService: ProfileFieldsValidatorService;
@@ -54,16 +55,15 @@ class ProfileService {
     fields: unknown;
     bannerImageFile: FileWithPath | undefined
   }) {
-    const { profileFieldsValidatorService } = this.dependencies;
-
-    const validatedData = profileFieldsValidatorService.validateBodyForUpdateFull(
-      fields,
-      bannerImageFile
-    );
-
-    const { cloudinaryManagementService } = this.dependencies;
+    const { profileFieldsValidatorService, cloudinaryManagementService } = this.dependencies;
 
     const profile = await this.getByUser(userId);
+
+    const validatedData = profileFieldsValidatorService.validateBodyForUpdateFull({
+      fields,
+      bannerImageFile,
+      profileHobbies: profile.hobbies
+    });
 
     const shouldRemoveBannerImage = validatedData.fields.shouldRemoveBannerImage;
 
@@ -141,6 +141,78 @@ class ProfileService {
     await profile.save();
 
     return profile.occupation;
+  }
+
+  async addHobbies (userId: string, newHobbies: unknown): Promise<ProfileSchemaType['hobbies']> {
+    const { profileFieldsValidatorService } = this.dependencies;
+
+    const profile = await this.getByUser(userId);
+
+    const validated = profileFieldsValidatorService.validateHobbies({
+      list: newHobbies,
+      profileHobbies: profile.hobbies,
+      actionType: HOBBIES_ACTIONS.ADD,
+      shouldBeParsed: false,
+      canBeEmpty: false,
+      shouldThrowError: true
+    });
+
+    const hobbies = validated.success
+      ? validated.validatedHobies
+      : [];
+
+    profile.hobbies.push(...hobbies);
+    await profile.save();
+
+    return profile.hobbies;
+  }
+
+  async removeHobbies (userId: string, hobbiesToRemove: unknown): Promise<void> {
+    const { profileFieldsValidatorService } = this.dependencies;
+
+    const profile = await this.getByUser(userId);
+
+    const validated = profileFieldsValidatorService.validateHobbies({
+      list: hobbiesToRemove,
+      profileHobbies: profile.hobbies,
+      actionType: HOBBIES_ACTIONS.REMOVE,
+      shouldBeParsed: false,
+      canBeEmpty: false,
+      shouldThrowError: true
+    });
+
+    const hobbies = validated.success
+      ? validated.validatedHobies
+      : [];
+
+    profile.hobbies = profile.hobbies.filter(
+      (hobby) => !hobbies.includes(hobby)
+    );
+    await profile.save();
+  }
+
+  async updateHobbies (userId: string, newHobbies: unknown): Promise<ProfileSchemaType['hobbies']> {
+    const { profileFieldsValidatorService } = this.dependencies;
+
+    const profile = await this.getByUser(userId);
+
+    const validated = profileFieldsValidatorService.validateHobbies({
+      list: newHobbies,
+      profileHobbies: profile.hobbies,
+      actionType: HOBBIES_ACTIONS.UPDATE,
+      shouldBeParsed: false,
+      canBeEmpty: true,
+      shouldThrowError: true
+    });
+
+    const hobbies = validated.success
+      ? validated.validatedHobies
+      : [];
+
+    profile.hobbies = hobbies;
+    await profile.save();
+
+    return profile.hobbies;
   }
 }
 

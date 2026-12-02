@@ -79,6 +79,62 @@ class ProfileController {
       data: { occupation: updatedDescription }
     });
   });
+
+  addHobbies = catchAsync (async (
+    request: RequestWithUserId,
+    response: Response
+  ) => {
+    const userId = request.userId;
+    const newHobbies = request.body?.hobbies;
+
+    const updatedHobbies = await this.profileService.addHobbies(
+      userId,
+      newHobbies
+    );
+
+    return response.status(200).json({
+      status: 'success',
+      message: 'Hobbies added successfully.',
+      data: { hobbies: updatedHobbies }
+    });
+  });
+
+  removeHobbies = catchAsync (async (
+    request: RequestWithUserId,
+    response: Response
+  ) => {
+    const userId = request.userId;
+    const hobbiesToRemove = request.body?.hobbiesToRemove;
+
+    await this.profileService.removeHobbies(
+      userId,
+      hobbiesToRemove
+    );
+
+    return response.status(204).json({
+      status: 'success',
+      message: 'Hobbies removed successfully.'
+    });
+  });
+
+  updateHobbies = catchAsync (async (
+    request: RequestWithUserId,
+    response: Response
+  ) => {
+    const userId = request.userId;
+    const newHobbies = request.body?.hobbies;
+
+    const updatedHobbies = await this.profileService.updateHobbies(
+      userId,
+      newHobbies
+    );
+
+    return response.status(200).json({
+      status: 'success',
+      message: 'Hobbies updated successfully.',
+      data: { hobbies: updatedHobbies }
+    });
+  });
 }
 
 export default ProfileController;

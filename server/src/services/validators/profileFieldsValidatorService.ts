@@ -1,6 +1,12 @@
 import type { ValidatedFields, ValidateFieldParams } from '@/types/services/validators/profileFieldsValidatorService';
+import type { ProfileSchemaType } from '@/models/profileModel';
 import type { FileWithPath, ValidateStringResult } from '@/types/common';
-import { ALLOWED_PROFILE_FIELD_NAMES, PROFILE_FIELD_NAMES } from '@/constants/profile';
+import {
+  ALLOWED_PROFILE_FIELD_NAMES,
+  HOBBIES_ACTIONS,
+  PROFILE_FIELD_NAMES,
+  type HobbiesAction
+} from '@/constants/profile';
 import profileModelValidationConfig from '@/dataConfigs/modelValidators/profileModelValidationConfig';
 import { PHOTO_FILE_VALIDATION } from '@/dataConfigs/fileValidationConfigs';
 import AppError from '@/utils/appError';
@@ -85,21 +91,39 @@ class ProfileFieldsValidatorService {
     }); 
   }
 
-  validateHobbies  (list: unknown, shouldThrowError: boolean = false): {
+  validateHobbies  ({
+    list,
+    profileHobbies,
+    actionType,
+    shouldBeParsed,
+    canBeEmpty = true,
+    shouldThrowError = false
+  }: {
+    list: unknown;
+    profileHobbies: ProfileSchemaType['hobbies'];
+    actionType: HobbiesAction;
+    shouldBeParsed: boolean;
+    canBeEmpty?: boolean;
+    shouldThrowError?: boolean
+  }): {
     success: false;
     error: string
   } | { success: true; validatedHobies: string[] } {
     const hobbiesConfig = profileModelValidationConfig[HOBBIES];
 
-    if (typeof list !== 'string') {
-      if (shouldThrowError) {
-        throw new AppError(422, hobbiesConfig.invalidListErrorMsg);
+    let parsedList = list;
+
+    if (shouldBeParsed) {
+      if (typeof list !== 'string') {
+        if (shouldThrowError) {
+          throw new AppError(422, hobbiesConfig.invalidListErrorMsg);
+        }
+
+        return { success: false, error: hobbiesConfig.invalidListErrorMsg };
       }
 
-      return { success: false, error: hobbiesConfig.invalidListErrorMsg };
+      parsedList = JSON.parse(list);
     }
-
-    const parsedList = JSON.parse(list);
 
     if (!Array.isArray(parsedList)) {
       if (shouldThrowError) {
@@ -110,18 +134,32 @@ class ProfileFieldsValidatorService {
     }
 
     if (parsedList.length === 0) {
-      return { success: true, validatedHobies: [] };
-    }
-
-    if (parsedList.length > hobbiesConfig.maxitems.value) {
-      if (shouldThrowError) {
-        throw new AppError(422, hobbiesConfig.maxitems.errorMsg);
+      if (canBeEmpty) {
+        return { success: true, validatedHobies: [] };
       }
 
-      return { success: false, error: hobbiesConfig.maxitems.errorMsg };
+      return { success: false, error: 'No hobbies added' };
     }
 
+    if (actionType !== HOBBIES_ACTIONS.REMOVE) {
+      const lengthToCompare = actionType === HOBBIES_ACTIONS.ADD
+        ? parsedList.length + profileHobbies.length
+        : parsedList.length;
+
+      if (lengthToCompare > hobbiesConfig.maxitems.value) {
+        if (shouldThrowError) {
+          throw new AppError(422, hobbiesConfig.maxitems.errorMsg);
+        }
+
+        return { success: false, error: hobbiesConfig.maxitems.errorMsg };
+      }
+    }
+
+    const profileHobbiesSet = new Set(profileHobbies);
+
     for (const hobbie of parsedList) {
+      
+    console.log(actionType, profileHobbiesSet, hobbie, profileHobbiesSet.has(hobbie))
       const result = this.validateTextField({
         field: hobbie,
         fieldName: HOBBIES,
@@ -129,7 +167,20 @@ class ProfileFieldsValidatorService {
       });
 
       if (!result.success) {
+        if (shouldThrowError) {
+          throw new AppError(400, result.error);
+        }
         return result;
+      }
+
+      if (actionType === HOBBIES_ACTIONS.ADD && profileHobbiesSet.has(hobbie)) {
+        const error = 'Can not add hobbies with the same names.';
+
+        if (shouldThrowError) {
+          throw new AppError(400, error);
+        }
+        
+        return { success: false, error };
       }
     }
 
@@ -150,10 +201,15 @@ class ProfileFieldsValidatorService {
     return error;
   }
 
-  validateBodyForUpdateFull (
-    fields: unknown, 
-    bannerImageFile: FileWithPath | undefined
-  ): ValidatedFields {
+  validateBodyForUpdateFull ({
+    fields,
+    bannerImageFile,
+    profileHobbies
+  }: {
+    fields: unknown;
+    bannerImageFile: FileWithPath | undefined;
+    profileHobbies: ProfileSchemaType['hobbies'];
+  }): ValidatedFields {
     const {
       errorsService,
       stringRequestFieldValidatorService,
@@ -188,7 +244,13 @@ class ProfileFieldsValidatorService {
       canBeEmptyString: true
     });
 
-    const hobbiesResult = this.validateHobbies(fieldsCast[HOBBIES]);
+    const hobbiesResult = this.validateHobbies({
+      list: fieldsCast[HOBBIES],
+      profileHobbies,
+      actionType: HOBBIES_ACTIONS.UPDATE,
+      shouldBeParsed: true,
+      canBeEmpty: true
+    });
 
     const locationResult = locationValidatorService.validate({
       fields: {
