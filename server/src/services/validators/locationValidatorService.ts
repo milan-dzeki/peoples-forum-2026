@@ -177,6 +177,15 @@ class LocationValidatorService {
     isCityRequired?: boolean;
     shouldThrowError?: boolean;
   }): LocationValidationResult {
+    if (fields.country === undefined || fields.state === undefined || fields.city === undefined) {
+      const error = 'All values muts be provided.';
+
+      if (shouldThrowError) {
+        throw new AppError(422, error);
+      }
+
+      return { success: false, error };
+    }
     const countryResult = this.validateCountry({
       field: fields.country,
       isRequired: isCountryRequired,

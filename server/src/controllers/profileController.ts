@@ -168,6 +168,28 @@ class ProfileController {
       data: { hobbies: updatedHobbies }
     });
   });
+
+  updateLocation = catchAsync (async (
+    request: RequestWithUserId,
+    response: Response
+  ) => {
+    const userId = request.userId;
+
+    const country = request.body?.country;
+    const state = request.body?.state;
+    const city = request.body?.city;
+
+    const updated = await this.profileService.updateLocation(
+      userId,
+      { country, state, city }
+    );
+
+    return response.status(200).json({
+      status: 'success',
+      message: 'Location updated successfully.',
+      data: updated
+    });
+  });
 }
 
 export default ProfileController;

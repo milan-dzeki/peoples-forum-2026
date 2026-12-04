@@ -43,6 +43,7 @@ class MeRouter {
     this.router.put('/profile/hobbies', profileController.updateHobbies);
     this.router.post('/profile/banner', formidable(), profileController.updateBannerImage);
     this.router.delete('/profile/banner', profileController.removeBannerImage);
+    this.router.put('/profile/location', profileController.updateLocation);
   }
 }
 

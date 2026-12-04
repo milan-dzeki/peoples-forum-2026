@@ -50,7 +50,8 @@ const usersService = new UsersService({
 
 const profileService = new ProfileService({
   cloudinaryManagementService,
-  profileFieldsValidatorService
+  profileFieldsValidatorService,
+  locationValidatorService
 });
 
 const tokenService = new TokenService();

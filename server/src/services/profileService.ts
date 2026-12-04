@@ -6,10 +6,12 @@ import ProfileFieldsValidatorService from './validators/profileFieldsValidatorSe
 import CloudinaryManagementService from './cloudinaryManagementService';
 import { RESOURCE_TYPES } from '@/constants/cloudinary';
 import { HOBBIES_ACTIONS } from '@/constants/profile';
+import LocationValidatorService from './validators/locationValidatorService';
 
 interface Dependencies {
   profileFieldsValidatorService: ProfileFieldsValidatorService;
   cloudinaryManagementService: CloudinaryManagementService;
+  locationValidatorService: LocationValidatorService;
 }
 
 class ProfileService {
@@ -269,6 +271,43 @@ class ProfileService {
 
     return profile.hobbies;
   }
+
+  async updateLocation (
+    userId: string,
+    locationData: {
+      country: unknown;
+      state: unknown;
+      city: unknown;
+    }
+  ): Promise<{
+    country: string | null;
+    state: string | null;
+    city: string | null;
+  }> {
+    const { locationValidatorService } = this.dependencies;
+
+    const profile = await this.getByUser(userId);
+
+    const validated = locationValidatorService.validate({
+      fields: locationData
+    });
+
+    if (!validated.success) {
+      throw new AppError(400, validated.error);
+    }
+
+    profile.country = validated.validatedFields.country;
+    profile.state = validated.validatedFields.state;
+    profile.city = validated.validatedFields.city;
+    
+    await profile.save();
+
+    return {
+      country: profile.country,
+      state: profile.state,
+      city: profile.city
+    };
+  } 
 }
 
 export default ProfileService;
