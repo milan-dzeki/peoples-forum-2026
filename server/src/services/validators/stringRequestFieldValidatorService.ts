@@ -1,17 +1,11 @@
 import type { ValidateStringResult } from '@/types/common';
 import { type StringRequestFieldValidatorServiceParams } from '@/types/services/validators/stringRequestFieldValidatorService';
-import AppError from '@/utils/appError';
 
 class StringRequestFieldValidatorService {
-  private handleResult ({ field, errors, shouldThrowError }: {
+  private handleResult ({ field, errors }: {
     field?: string;
     errors: string[];
-    shouldThrowError: boolean
   }): ValidateStringResult {
-    if (shouldThrowError && errors.length > 0) {
-      throw new AppError(400, errors[0] ?? 'Validation error');
-    }
-
     const errorMsg = errors.join('. ');
 
     return errorMsg.trim().length > 0 || field === undefined
@@ -24,20 +18,19 @@ class StringRequestFieldValidatorService {
     options = {},
     fieldName,
     requiredErrorMsg,
-    shouldThrowError = false,
     canBeEmptyString = false
   }: StringRequestFieldValidatorServiceParams): ValidateStringResult {
     const errors: string[] = [];
 
     if (typeof field !== 'string') {
       errors.push(requiredErrorMsg ?? `Invalid ${fieldName ?? 'field'}: text is required.`);
-      return this.handleResult({ errors, shouldThrowError });
+      return this.handleResult({ errors });
     }
 
     if (field.trim().length === 0) {
       if (!canBeEmptyString) {
         errors.push(requiredErrorMsg ?? `Invalid ${fieldName ?? 'field'}: text is required.`);
-        return this.handleResult({ errors, shouldThrowError });
+        return this.handleResult({ errors });
       }
 
       return { success: true, validatedField: field };
@@ -60,7 +53,7 @@ class StringRequestFieldValidatorService {
       }
     }
 
-    return this.handleResult({ field, errors, shouldThrowError });
+    return this.handleResult({ field, errors });
   }
 
   extractStringResult(params: {

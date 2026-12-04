@@ -17,12 +17,10 @@ class UserFieldsValidatorService {
 
   private validateName ({
     field,
-    fieldName,
-    shouldThrowError = false
+    fieldName
   }: {
     field: unknown;
-    fieldName: 'firstName' | 'lastName' | 'password',
-    shouldThrowError?: boolean;
+    fieldName: 'firstName' | 'lastName' | 'password'
   }): ValidateStringResult {
     const { stringRequestFieldValidatorService } = this.dependencies;
 
@@ -42,36 +40,32 @@ class UserFieldsValidatorService {
           maxWordsAllowed: config.maxWordsAllowed
         } : {})
       },
-      requiredErrorMsg,
-      shouldThrowError
+      requiredErrorMsg
     });
   }
 
-  firstName (field: unknown, shouldThrowError: boolean = false): ValidateStringResult {
+  firstName (field: unknown): ValidateStringResult {
     return this.validateName({
       field,
-      fieldName: 'firstName',
-      shouldThrowError
+      fieldName: 'firstName'
     });
   }
 
-  lastName (field: unknown, shouldThrowError: boolean = false): ValidateStringResult {
+  lastName (field: unknown): ValidateStringResult {
     return this.validateName({
       field,
-      fieldName: 'lastName',
-      shouldThrowError
+      fieldName: 'lastName'
     }); 
   }
 
-  profileImage (profileImageFile: unknown, shouldThrowError: boolean = false): string {
+  profileImage (profileImageFile: unknown): string {
     const { fileValidatorService } = this.dependencies;
 
     const error = fileValidatorService.validate({
       file: profileImageFile,
       maxAllowedSize: PHOTO_FILE_VALIDATION.allowedSize,
       allowedTypes: PHOTO_FILE_VALIDATION.allowedTypes,
-      entityName: 'Profile image',
-      shouldThrowError
+      entityName: 'Profile image'
     });
 
     return error;
@@ -90,36 +84,27 @@ class UserFieldsValidatorService {
     }
   }
 
-  password (field: unknown, shouldThrowError: boolean = false): ValidateStringResult {
+  password (field: unknown): ValidateStringResult {
     return this.validateName({
       field,
-      fieldName: 'password',
-      shouldThrowError
+      fieldName: 'password'
     }); 
   }
 
   passwordConfirm ({
     providedPassword,
-    providedPasswordConfirm,
-    shouldThrowError = false
+    providedPasswordConfirm
   }: {
     providedPassword: unknown;
     providedPasswordConfirm: unknown;
-    shouldThrowError?: boolean;
   }): string {
     const { passwordConfirm } = userModelValidationConfig;
 
     if (!providedPasswordConfirm || typeof providedPasswordConfirm !== 'string') {
-      if (shouldThrowError) {
-        throw new AppError(400, passwordConfirm.requiredErrorMsg);
-      }
       return passwordConfirm.requiredErrorMsg;
     }
 
     if (providedPassword !== providedPasswordConfirm) {
-      if (shouldThrowError) {
-        throw new AppError(400, passwordConfirm.passwordsNotSameErrorMgs);
-      }
       return passwordConfirm.passwordsNotSameErrorMgs;
     }
 

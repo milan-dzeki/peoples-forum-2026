@@ -39,14 +39,12 @@ class ProfileFieldsValidatorService {
   private validateTextField ({
     field,
     fieldName,
-    canBeEmptyString = false,
-    shouldThrowError = false
+    canBeEmptyString = false
   }: {
     field: unknown;
     fieldName: typeof DESCRIPTION | typeof OCCUPATION | typeof HOBBIES,
     canBeEmptyString?: boolean;
-    shouldThrowError?: boolean;
-  }) {
+  }): ValidateStringResult {
     const { stringRequestFieldValidatorService } = this.dependencies;
 
     const config = profileModelValidationConfig[fieldName];
@@ -61,32 +59,25 @@ class ProfileFieldsValidatorService {
         minlength,
         maxlength
       },
-      shouldThrowError,
       canBeEmptyString
     });
   }
 
-  validateDescription ({
-    field,
-    shouldThrowError = false
-  }: ValidateFieldParams): ValidateStringResult {
+  validateDescription ({ field }: ValidateFieldParams): ValidateStringResult {
     return this.validateTextField({
       field,
       fieldName: DESCRIPTION,
-      shouldThrowError,
       canBeEmptyString: true
     });
   }
 
   validateOccupation ({
     field,
-    shouldThrowError = false,
     canBeEmptyString = false
   }: ValidateFieldParams): ValidateStringResult {
     return this.validateTextField({
       field,
       fieldName: OCCUPATION,
-      shouldThrowError,
       canBeEmptyString
     }); 
   }
@@ -96,15 +87,13 @@ class ProfileFieldsValidatorService {
     profileHobbies,
     actionType,
     shouldBeParsed,
-    canBeEmpty = true,
-    shouldThrowError = false
+    canBeEmpty = true
   }: {
     list: unknown;
     profileHobbies: ProfileSchemaType['hobbies'];
     actionType: HobbiesAction;
     shouldBeParsed: boolean;
     canBeEmpty?: boolean;
-    shouldThrowError?: boolean
   }): {
     success: false;
     error: string
@@ -115,10 +104,6 @@ class ProfileFieldsValidatorService {
 
     if (shouldBeParsed) {
       if (typeof list !== 'string') {
-        if (shouldThrowError) {
-          throw new AppError(422, hobbiesConfig.invalidListErrorMsg);
-        }
-
         return { success: false, error: hobbiesConfig.invalidListErrorMsg };
       }
 
@@ -126,10 +111,6 @@ class ProfileFieldsValidatorService {
     }
 
     if (!Array.isArray(parsedList)) {
-      if (shouldThrowError) {
-        throw new AppError(422, hobbiesConfig.invalidListErrorMsg);
-      }
-
       return { success: false, error: hobbiesConfig.invalidListErrorMsg };
     }
 
@@ -138,13 +119,7 @@ class ProfileFieldsValidatorService {
         return { success: true, validatedHobies: [] };
       }
 
-      const error = 'No hobbies provided.';
-
-      if (shouldThrowError) {
-        throw new AppError(400, error);
-      }
-
-      return { success: false, error };
+      return { success: false, error: 'No hobbies provided.' };
     }
 
     if (actionType !== HOBBIES_ACTIONS.REMOVE) {
@@ -153,10 +128,6 @@ class ProfileFieldsValidatorService {
         : parsedList.length;
 
       if (lengthToCompare > hobbiesConfig.maxitems.value) {
-        if (shouldThrowError) {
-          throw new AppError(422, hobbiesConfig.maxitems.errorMsg);
-        }
-
         return { success: false, error: hobbiesConfig.maxitems.errorMsg };
       }
     }
@@ -166,47 +137,30 @@ class ProfileFieldsValidatorService {
     for (const hobbie of parsedList) {
       const result = this.validateTextField({
         field: hobbie,
-        fieldName: HOBBIES,
-        shouldThrowError
+        fieldName: HOBBIES
       });
 
       if (!result.success) {
-        if (shouldThrowError) {
-          throw new AppError(400, result.error);
-        }
         return result;
       }
 
       if (actionType === HOBBIES_ACTIONS.ADD && profileHobbiesSet.has(hobbie)) {
-        const error = 'Can not add hobbies with the same names.';
-
-        if (shouldThrowError) {
-          throw new AppError(400, error);
-        }
-        
-        return { success: false, error };
+        return { success: false, error: 'Can not add hobbies with the same names.' };
       }
     }
 
     return { success: true, validatedHobies: parsedList };;
   }
 
-  validateBannerImage (profileImageFile: unknown, shouldThrowError: boolean = false): string {
+  validateBannerImage (profileImageFile: unknown): string {
     const { fileValidatorService } = this.dependencies;
-
-    const error = fileValidatorService.validate({
+    
+    return fileValidatorService.validate({
       file: profileImageFile,
       maxAllowedSize: PHOTO_FILE_VALIDATION.allowedSize,
       allowedTypes: PHOTO_FILE_VALIDATION.allowedTypes,
-      entityName: 'Banner image',
-      shouldThrowError
-    });
-
-    if (error && shouldThrowError) {
-      throw new AppError(400, error);
-    }
-
-    return error;
+      entityName: 'Banner image'
+    });;
   }
 
   validateBodyForUpdateFull ({
@@ -269,10 +223,10 @@ class ProfileFieldsValidatorService {
     });
 
     const errors = {
-      description: descriptionResult.success ? '' : descriptionResult.error,
-      occupation: occupationResult.success ? '' : occupationResult.error,
-      hobbies: hobbiesResult.success ? '' : hobbiesResult.error,
-      location: locationResult.success ? '' : locationResult.error,
+      description: errorsService.extractErrorMsg(descriptionResult),
+      occupation: errorsService.extractErrorMsg(occupationResult),
+      hobbies: errorsService.extractErrorMsg(hobbiesResult),
+      location: errorsService.extractErrorMsg(locationResult),
       bannerImage: fieldsCast.removeBannerImage || !bannerImageFile
         ? null
         : this.validateBannerImage(bannerImageFile)

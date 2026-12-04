@@ -81,8 +81,8 @@ class UsersService {
     const lastNameResult = userFieldsValidatorService.lastName(lastName);
 
     const errors = {
-      firstName: firstNameResult.success ? '' : firstNameResult.error,
-      lastName: lastNameResult.success ? '' : lastNameResult.error
+      firstName: errorsService.extractErrorMsg(firstNameResult),
+      lastName: errorsService.extractErrorMsg(lastNameResult)
     };
   
     errorsService.throwFieldsErrorIfDataInvalid(errors);
@@ -109,7 +109,11 @@ class UsersService {
   async updateProfileImage (userId: string, profileImageFile: unknown): Promise<string> {
     const { userFieldsValidatorService, cloudinaryManagementService } = this.dependencies;
 
-    userFieldsValidatorService.profileImage(profileImageFile, true);
+    const validateProfileImageError = userFieldsValidatorService.profileImage(profileImageFile);
+
+    if (validateProfileImageError) {
+      throw new AppError(400, validateProfileImageError);
+    }
     const user = await this.getByIdAndThrowIfNotFound(userId, `+${PROFILE_IMAGE_PUBLIC_ID}`);
 
     const oldProfileImagePublicId = user.profileImagePublicId;
@@ -180,14 +184,22 @@ class UsersService {
     const { userFieldsValidatorService, sessionService, passwordService } = this.dependencies;
 
     await userFieldsValidatorService.currentPassword(user.password, currentPassword);
-    userFieldsValidatorService.password(newPassword, true);
-    userFieldsValidatorService.passwordConfirm({
+    const validateNewPasswordResult = userFieldsValidatorService.password(newPassword);
+
+    if (!validateNewPasswordResult.success) {
+      throw new AppError(400, validateNewPasswordResult.error);
+    }
+
+    const validateConfirmPasswordError = userFieldsValidatorService.passwordConfirm({
       providedPassword: newPassword,
-      providedPasswordConfirm: newPasswordConfirm,
-      shouldThrowError: true
+      providedPasswordConfirm: newPasswordConfirm
     });
 
-    const hashedNewPassword = await passwordService.hashPassword(newPassword as string);
+    if (!validateConfirmPasswordError) {
+      throw new AppError(400, validateConfirmPasswordError);
+    }
+
+    const hashedNewPassword = await passwordService.hashPassword(validateNewPasswordResult.validatedField);
 
     user.password = hashedNewPassword;
     

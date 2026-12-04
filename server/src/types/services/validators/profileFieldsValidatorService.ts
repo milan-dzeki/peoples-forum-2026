@@ -2,7 +2,6 @@ import type { FileWithPath } from '@/types/common';
 
 export interface ValidateFieldParams {
   field: unknown;
-  shouldThrowError?: boolean;
   canBeEmptyString?: boolean;
 }
 

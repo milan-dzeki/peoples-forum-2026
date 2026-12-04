@@ -112,15 +112,20 @@ class ProfileService {
 
     const profile = await this.getByUser(userId);
 
-    profileFieldsValidatorService.validateDescription({
+    const validateDescriptionResult = profileFieldsValidatorService.validateDescription({
       field: newDescription,
-      shouldThrowError: true,
       canBeEmptyString: true
     });
 
-    const trimed = newDescription.trim();
+    if (!validateDescriptionResult.success) {
+      throw new AppError(400, validateDescriptionResult.error);
+    }
 
-    profile.description = trimed ?? null;
+    const validatedDescription = validateDescriptionResult.validatedField
+      ? validateDescriptionResult.validatedField.trim()
+      : null;
+
+    profile.description = validatedDescription;
     await profile.save();
 
     return profile.description;
@@ -134,10 +139,11 @@ class ProfileService {
 
     const profile = await this.getByUser(userId);
 
-    profileFieldsValidatorService.validateBannerImage(
-      bannerImageFile,
-      true
-    );
+    const validateBannerImageError = profileFieldsValidatorService.validateBannerImage(bannerImageFile);
+
+    if (validateBannerImageError) {
+      throw new AppError(400, validateBannerImageError);
+    }
 
     const oldBannerImagePublicId = profile.bannerImagePublicId;
 
@@ -186,15 +192,20 @@ class ProfileService {
 
     const profile = await this.getByUser(userId);
 
-    profileFieldsValidatorService.validateOccupation({
+    const validateOccupationResult = profileFieldsValidatorService.validateOccupation({
       field: newOccupation,
-      shouldThrowError: true,
       canBeEmptyString: true
     });
 
-    const trimed = newOccupation.trim();
+    if (!validateOccupationResult.success) {
+      throw new AppError(400, validateOccupationResult.error);
+    }
 
-    profile.occupation = trimed ?? null;
+    const validatedOccupation = validateOccupationResult.validatedField
+      ? validateOccupationResult.validatedField.trim()
+      : null;
+
+    profile.occupation = validatedOccupation;
     await profile.save();
 
     return profile.occupation;
@@ -205,18 +216,19 @@ class ProfileService {
 
     const profile = await this.getByUser(userId);
 
-    const validated = profileFieldsValidatorService.validateHobbies({
+    const validateHobbiesResult = profileFieldsValidatorService.validateHobbies({
       list: newHobbies,
       profileHobbies: profile.hobbies,
       actionType: HOBBIES_ACTIONS.ADD,
       shouldBeParsed: false,
-      canBeEmpty: false,
-      shouldThrowError: true
+      canBeEmpty: false
     });
 
-    const hobbies = validated.success
-      ? validated.validatedHobies
-      : [];
+    if (!validateHobbiesResult.success) {
+      throw new AppError(400, validateHobbiesResult.error);
+    }
+
+    const hobbies = validateHobbiesResult.validatedHobies;
 
     profile.hobbies.push(...hobbies);
     await profile.save();
@@ -229,18 +241,19 @@ class ProfileService {
 
     const profile = await this.getByUser(userId);
 
-    const validated = profileFieldsValidatorService.validateHobbies({
+    const validateHobbiesResult = profileFieldsValidatorService.validateHobbies({
       list: hobbiesToRemove,
       profileHobbies: profile.hobbies,
       actionType: HOBBIES_ACTIONS.REMOVE,
       shouldBeParsed: false,
-      canBeEmpty: false,
-      shouldThrowError: true
+      canBeEmpty: false
     });
 
-    const hobbies = validated.success
-      ? validated.validatedHobies
-      : [];
+    if (!validateHobbiesResult.success) {
+      throw new AppError(400, validateHobbiesResult.error);
+    }
+
+    const hobbies = validateHobbiesResult.validatedHobies;
 
     profile.hobbies = profile.hobbies.filter(
       (hobby) => !hobbies.includes(hobby)
@@ -253,18 +266,19 @@ class ProfileService {
 
     const profile = await this.getByUser(userId);
 
-    const validated = profileFieldsValidatorService.validateHobbies({
+    const validateHobbiesResult = profileFieldsValidatorService.validateHobbies({
       list: newHobbies,
       profileHobbies: profile.hobbies,
       actionType: HOBBIES_ACTIONS.UPDATE,
       shouldBeParsed: false,
-      canBeEmpty: true,
-      shouldThrowError: true
+      canBeEmpty: true
     });
 
-    const hobbies = validated.success
-      ? validated.validatedHobies
-      : [];
+    if (!validateHobbiesResult.success) {
+      throw new AppError(400, validateHobbiesResult.error);
+    }
+
+    const hobbies = validateHobbiesResult.validatedHobies;
 
     profile.hobbies = hobbies;
     await profile.save();

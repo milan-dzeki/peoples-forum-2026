@@ -32,21 +32,26 @@ class ResetPasswordService {
 
     const { stringRequestFieldValidatorService } = this.dependencies;
 
-    stringRequestFieldValidatorService.validate({
+    const validatePaswordResult = stringRequestFieldValidatorService.validate({
       field: newPassword,
       options: {
         minlength: password.minlength,
         maxlength: password.maxlength
       },
-      fieldName: 'password',
-      shouldThrowError: true
+      fieldName: 'password'
     });
+
+    if (!validatePaswordResult.success) {
+      throw new AppError(400, validatePaswordResult.error);
+    }
+
+    const validatedNewPassword = validatePaswordResult.validatedField;
 
     if (!newPasswordConfirm || typeof newPasswordConfirm !== 'string') {
       throw new AppError(400, 'Invalid password confirmation.');
     }
 
-    if (newPassword !== newPasswordConfirm) {
+    if (validatedNewPassword !== newPasswordConfirm) {
       throw new AppError(400, passwordConfirm.passwordsNotSameErrorMgs);
     }
 
@@ -55,7 +60,7 @@ class ResetPasswordService {
     }
 
     return {
-      validatedNewPassword: newPassword as string,
+      validatedNewPassword,
       validatedToken: token
     };
   }
