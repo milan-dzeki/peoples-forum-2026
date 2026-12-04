@@ -202,6 +202,10 @@ class ProfileFieldsValidatorService {
       shouldThrowError
     });
 
+    if (error && shouldThrowError) {
+      throw new AppError(400, error);
+    }
+
     return error;
   }
 

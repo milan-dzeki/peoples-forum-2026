@@ -124,6 +124,61 @@ class ProfileService {
     return profile.description;
   }
 
+  async updateBannerImage (userId: string, bannerImageFile: FileWithPath | undefined): Promise<string> {
+    const {
+      profileFieldsValidatorService,
+      cloudinaryManagementService
+    } = this.dependencies;
+
+    const profile = await this.getByUser(userId);
+
+    profileFieldsValidatorService.validateBannerImage(
+      bannerImageFile,
+      true
+    );
+
+    const oldBannerImagePublicId = profile.bannerImagePublicId;
+
+    const uploadedBannerImageData = await cloudinaryManagementService.uploadSingleFile({
+      file: bannerImageFile,
+      resourceType: RESOURCE_TYPES.IMAGE
+    });
+
+    profile.bannerImageUrl = uploadedBannerImageData.secure_url;
+    profile.bannerImagePublicId = uploadedBannerImageData.public_id;
+
+    await profile.save();
+
+    if (oldBannerImagePublicId) {
+      await cloudinaryManagementService.deleteSingleFile({
+        publicId: oldBannerImagePublicId,
+        resourceType: RESOURCE_TYPES.IMAGE
+      });
+    }
+
+    return profile.bannerImageUrl;
+  }
+
+  async removeBannerImage (userId: string): Promise<void> {
+    const { cloudinaryManagementService } = this.dependencies;
+
+    const profile = await this.getByUser(userId);
+    if (!profile.bannerImagePublicId) {
+      profile.bannerImageUrl = null;
+
+      throw new AppError(404, 'Banner image deletion identifier not found.');
+    }
+
+    await cloudinaryManagementService.deleteSingleFile({
+      publicId: profile.bannerImagePublicId,
+      resourceType: RESOURCE_TYPES.IMAGE
+    });
+
+    profile.bannerImageUrl = null;
+    profile.bannerImagePublicId = null;
+    await profile.save();
+  }
+
   async updateOccupation (userId: string, newOccupation: string): Promise<string | null> {
     const { profileFieldsValidatorService } = this.dependencies;
 

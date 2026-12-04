@@ -41,6 +41,8 @@ class MeRouter {
     this.router.patch('/profile/hobbies', profileController.addHobbies);
     this.router.delete('/profile/hobbies', profileController.removeHobbies);
     this.router.put('/profile/hobbies', profileController.updateHobbies);
+    this.router.post('/profile/banner', formidable(), profileController.updateBannerImage);
+    this.router.delete('/profile/banner', profileController.removeBannerImage);
   }
 }
 

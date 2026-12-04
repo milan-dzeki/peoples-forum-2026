@@ -61,6 +61,39 @@ class ProfileController {
     });
   });
 
+  updateBannerImage = catchAsync (async (
+    request: RequestWithUserId,
+    response: Response
+  ) => {
+    const userId = request.userId;
+    const bannerImageFile = request.files?.bannerImageFile as FileWithPath | undefined;
+
+    const newBannerImageUrl = await this.profileService.updateBannerImage(
+      userId,
+      bannerImageFile
+    );
+
+    return response.status(200).json({
+      status: 'success',
+      message: 'Profile banner image updated successfully.',
+      data: { bannerImageUrl: newBannerImageUrl }
+    });
+  });
+
+  removeBannerImage = catchAsync (async (
+    request: RequestWithUserId,
+    response: Response
+  ) => {
+    const userId = request.userId;
+
+    await this.profileService.removeBannerImage(userId);
+
+    return response.status(204).json({
+      status: 'success',
+      message: 'Profile banner image removed successfully.'
+    });
+  });
+
   updateOccupation = catchAsync (async (
     request: RequestWithUserId,
     response: Response
