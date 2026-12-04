@@ -101,7 +101,7 @@ class ProfileController {
     const userId = request.userId;
     const newOccupation = request.body?.occupation ?? '';
 
-    const updatedDescription = await this.profileService.updateOccupation(
+    const updatedOccupation = await this.profileService.updateOccupation(
       userId,
       newOccupation
     );
@@ -109,7 +109,7 @@ class ProfileController {
     return response.status(200).json({
       status: 'success',
       message: 'Profile occupation updated successfully.',
-      data: { occupation: updatedDescription }
+      data: { occupation: updatedOccupation }
     });
   });
 
