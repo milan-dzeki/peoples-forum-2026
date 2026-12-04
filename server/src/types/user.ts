@@ -1,3 +1,5 @@
+import { Types } from 'mongoose';
+
 export interface ResponseAuthUser {
   _id: string;
   firstName: string;
@@ -7,4 +9,10 @@ export interface ResponseAuthUser {
   role: 'user' | 'admin';
   profileImageUrl: string | null;
   createdAt: NativeDate;
+}
+
+export interface UserMinimal {
+  _id: Types.ObjectId;
+  fullName: string;
+  profileImageUrl: string | null;
 }

@@ -14,7 +14,7 @@ import withTransaction from '@/utils/withTansaction';
 import PasswordService from './auth/passwordService';
 import StringRequestFieldValidatorService from './validators/stringRequestFieldValidatorService';
 
-const { EMAIL, PASSWORD, PROFILE_IMAGE_PUBLIC_ID } = USER_FIELD_NAMES;
+const { EMAIL, PASSWORD, PROFILE_IMAGE_PUBLIC_ID, DEACTIVATED } = USER_FIELD_NAMES;
 
 interface Dependencies {
   userFieldsValidatorService: UserFieldsValidatorService;
@@ -41,6 +41,31 @@ class UsersService {
     };
   
     return responseUser;
+  }
+
+  async exists (
+    userId: string, 
+    conditions: Record<string, string | boolean>
+  ): Promise<void> {
+    const exists = await User.exists({
+      _id: userId,
+      ...conditions
+    });
+
+    if (!exists) {
+      throw new AppError(404, 'User not found.');
+    }
+  }
+
+  async getDeactivatedIds (userIds: string[]): Promise<string[]> {
+    const deactivatedUsers = await User
+      .find({ _id: userIds, [DEACTIVATED]: true })
+      .select('_id')
+      .lean();
+
+    return deactivatedUsers.length > 0
+      ? deactivatedUsers.map((user) => user._id.toString())
+      : [];
   }
 
   async isEmailTaken (email: string): Promise<boolean> {
