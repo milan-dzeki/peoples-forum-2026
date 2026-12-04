@@ -35,8 +35,8 @@ class ResetPasswordService {
     stringRequestFieldValidatorService.validate({
       field: newPassword,
       options: {
-        minlength: password.minlength,
-        maxlength: password.maxlength
+        minLength: password.minLength,
+        maxLength: password.maxLength
       },
       fieldName: 'password',
       shouldThrowError: true

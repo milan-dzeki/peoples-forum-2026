@@ -1,22 +1,16 @@
-import type { ValidateStringResult } from '@/types/common';
 import { type StringRequestFieldValidatorServiceParams } from '@/types/services/validators/stringRequestFieldValidatorService';
 import AppError from '@/utils/appError';
 
 class StringRequestFieldValidatorService {
-  private handleResult ({ field, errors, shouldThrowError }: {
-    field?: string;
+  private handleResult ({ errors, shouldThrowError }: {
     errors: string[];
     shouldThrowError: boolean
-  }): ValidateStringResult {
+  }): string {
     if (shouldThrowError && errors.length > 0) {
       throw new AppError(400, errors[0] ?? 'Validation error');
     }
 
-    const errorMsg = errors.join('. ');
-
-    return errorMsg.trim().length > 0 || field === undefined
-      ? { success: false, error: errorMsg }
-      : { success: true, validatedField: field }
+    return errors.join('. ');
   }
 
   validate ({
@@ -24,33 +18,23 @@ class StringRequestFieldValidatorService {
     options = {},
     fieldName,
     requiredErrorMsg,
-    shouldThrowError = false,
-    canBeEmptyString = false
-  }: StringRequestFieldValidatorServiceParams): ValidateStringResult {
+    shouldThrowError = false
+  }: StringRequestFieldValidatorServiceParams): string {
     const errors: string[] = [];
 
-    if (typeof field !== 'string') {
-      errors.push(requiredErrorMsg ?? `Invalid ${fieldName ?? 'field'}: text is required.`);
+    if (typeof field !== 'string' || field.trim().length === 0) {
+      errors.push(requiredErrorMsg ??`Invalid ${fieldName ?? 'field'}: text is required.`);
       return this.handleResult({ errors, shouldThrowError });
-    }
-
-    if (field.trim().length === 0) {
-      if (!canBeEmptyString) {
-        errors.push(requiredErrorMsg ?? `Invalid ${fieldName ?? 'field'}: text is required.`);
-        return this.handleResult({ errors, shouldThrowError });
-      }
-
-      return { success: true, validatedField: field };
     }
 
     const value = field.trim();
 
-    if (options.minlength && value.length < options.minlength.value) {
-      errors.push(options.minlength.errorMsg);
+    if (options.minLength && value.length < options.minLength.value) {
+      errors.push(options.minLength.errorMsg);
     }
 
-    if (options.maxlength && value.length > options.maxlength.value) {
-      errors.push(options.maxlength.errorMsg);
+    if (options.maxLength && value.length > options.maxLength.value) {
+      errors.push(options.maxLength.errorMsg);
     }
 
     if (options.maxWordsAllowed) {
@@ -60,33 +44,7 @@ class StringRequestFieldValidatorService {
       }
     }
 
-    return this.handleResult({ field, errors, shouldThrowError });
-  }
-
-  extractStringResult(params: {
-    result: ValidateStringResult;
-    shouldTrim?: boolean;
-    setToNullIfEmpty?: false;
-  }): string;
-  extractStringResult(params: {
-    result: ValidateStringResult;
-    shouldTrim?: boolean;
-    setToNullIfEmpty: true;
-  }): string | null;
-  extractStringResult({
-    result,
-    shouldTrim = false,
-    setToNullIfEmpty = false
-  }: {
-    result: ValidateStringResult;
-    shouldTrim?: boolean;
-    setToNullIfEmpty?: boolean;
-  }): string | null {
-    const reduced = result.success
-      ? (shouldTrim ? result.validatedField.trim() : result.validatedField)
-      : '';
-
-    return setToNullIfEmpty && !reduced ? null : reduced;
+    return this.handleResult({ errors, shouldThrowError });
   }
 }
 
