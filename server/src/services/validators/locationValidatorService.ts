@@ -1,6 +1,5 @@
 import type { LocationValidationResult } from '@/types/services/validators/locationValidatorService';
 import type { CityMinimal, CountryMinimal, StateMinimal } from '@/types/location';
-import AppError from '@/utils/appError';
 import LocationService from '@/services/locationService';
 
 class LocationValidatorService {
@@ -8,12 +7,10 @@ class LocationValidatorService {
 
   private validateCountry ({
     field,
-    isRequired = false,
-    shouldThrowError = false
+    isRequired = false
   }: {
     field: unknown;
     isRequired?: boolean;
-    shouldThrowError?: boolean;
   }): {
     success: false;
     error: string;
@@ -28,9 +25,6 @@ class LocationValidatorService {
     const errorMsg = 'Invalid country provided.';
 
     if (!field || typeof field !== 'string') {
-      if (shouldThrowError) {
-        throw new AppError(422, errorMsg);
-      }
       return { success: false, error: errorMsg };
     }
 
@@ -39,9 +33,6 @@ class LocationValidatorService {
       .find((item) => item.name.toLowerCase() === field.toLowerCase());
 
     if (!targetCountry) {
-      if (shouldThrowError) {
-        throw new AppError(422, errorMsg);
-      }
       return { success: false, error: errorMsg };
     }
 
@@ -51,13 +42,11 @@ class LocationValidatorService {
   private validateState ({
     field,
     countryCode,
-    isRequired = false,
-    shouldThrowError = false
+    isRequired = false
   }: {
     field: unknown;
     countryCode: string;
     isRequired?: boolean;
-    shouldThrowError?: boolean;
   }): {
     success: false;
     error: string;
@@ -70,22 +59,11 @@ class LocationValidatorService {
     }
 
     if (countryCode !== 'US') {
-      const errorMsg = 'States are only supported for US.';
-
-      if (shouldThrowError) {
-        throw new AppError(400, errorMsg);
-      }
-
-      return { success: false, error: errorMsg };
+      return { success: false, error: 'States are only supported for US.' };
     }
 
     if (!field || typeof field !== 'string') {
-      const errorMsg = 'Invalid state provided.';
-
-      if (shouldThrowError) {
-        throw new AppError(422, errorMsg);
-      }
-      return { success: false, error: errorMsg };
+      return { success: false, error: 'Invalid state provided.' };
     }
 
     const targetState = this.locationService
@@ -93,13 +71,7 @@ class LocationValidatorService {
       .find((state) => state.name.toLowerCase() === field.toLowerCase());
 
     if (!targetState) {
-      const errorMsg = 'State not found in list.';
-
-      if (shouldThrowError) {
-        throw new AppError(422, errorMsg);
-      }
-
-      return { success: false, error: errorMsg };
+      return { success: false, error: 'State not found in list.' };
     }
 
     return { success: true, validatedState: targetState };
@@ -109,14 +81,12 @@ class LocationValidatorService {
     field,
     countryCode,
     stateCode,
-    isRequired = false,
-    shouldThrowError = false
+    isRequired = false
   }: {
     field: unknown;
     countryCode: string;
     stateCode?: string;
     isRequired?: boolean;
-    shouldThrowError?: boolean;
   }): {
     success: false;
     error: string;
@@ -129,12 +99,7 @@ class LocationValidatorService {
     }
 
     if (!field || typeof field !== 'string') {
-      const errorMsg = 'Invalid city provided.';
-
-      if (shouldThrowError) {
-        throw new AppError(422, errorMsg);
-      }
-      return { success: false, error: errorMsg };
+      return { success: false, error: 'Invalid city provided.' };
     }
 
     const providedCity = field.trim().toLowerCase();
@@ -148,13 +113,7 @@ class LocationValidatorService {
         .find((city) => city.name.toLowerCase() === providedCity);
 
     if (!targetCity) {
-      const errorMsg = 'City not found in list.';
-
-      if (shouldThrowError) {
-        throw new AppError(422, errorMsg);
-      }
-
-      return { success: false, error: errorMsg };
+      return { success: false, error: 'City not found in list.' };
     }
 
     return { success: true, validatedCity: targetCity };
@@ -164,8 +123,7 @@ class LocationValidatorService {
     fields,
     isCountryRequired = false,
     isStateRequired = false,
-    isCityRequired = false,
-    shouldThrowError = false
+    isCityRequired = false
   }: {
     fields: {
       country: unknown;
@@ -175,21 +133,14 @@ class LocationValidatorService {
     isCountryRequired?: boolean;
     isStateRequired?: boolean;
     isCityRequired?: boolean;
-    shouldThrowError?: boolean;
   }): LocationValidationResult {
     if (fields.country === undefined || fields.state === undefined || fields.city === undefined) {
-      const error = 'All values muts be provided.';
-
-      if (shouldThrowError) {
-        throw new AppError(422, error);
-      }
-
-      return { success: false, error };
+      return { success: false, error: 'All values must be provided.' };
     }
+
     const countryResult = this.validateCountry({
       field: fields.country,
-      isRequired: isCountryRequired,
-      shouldThrowError
+      isRequired: isCountryRequired
     });
 
     if (!countryResult.success) {
@@ -213,8 +164,7 @@ class LocationValidatorService {
     const stateResult = this.validateState({
       field: fields.state,
       countryCode,
-      isRequired: isStateRequired,
-      shouldThrowError
+      isRequired: isStateRequired
     });
 
     if (!stateResult.success) {
@@ -225,7 +175,6 @@ class LocationValidatorService {
       field: fields.city,
       countryCode,
       isRequired: isCityRequired,
-      shouldThrowError,
       ...(stateResult.validatedState ? {
         stateCode: stateResult.validatedState.isoCode
       } : {})
