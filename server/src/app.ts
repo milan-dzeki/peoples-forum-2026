@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import {
   authRouter,
   meRouter,
+  blockedUsersRouter,
   locationRouter
 } from '@/containers';
 import globalErrorHandler from './controllers/errorController';
@@ -22,6 +23,7 @@ app.use(morgan('dev'));
 
 app.use('/api/v1/auth', authRouter.router);
 app.use('/api/v1/me', meRouter.router);
+app.use('/api/v1/blocked-users', blockedUsersRouter.router);
 app.use('/api/v1/location', locationRouter.router);
 
 app.use(globalErrorHandler);
