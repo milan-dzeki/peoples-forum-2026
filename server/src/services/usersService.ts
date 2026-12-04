@@ -1,6 +1,7 @@
+import type { ClientSession } from 'mongoose';
 import User, { type UserSchemaType } from '@/models/users/userModel';
 import { USER_FIELD_NAMES } from '@/constants/users';
-import type { ClientSession } from 'mongoose';
+import type { FileWithPath } from '@/types/common';
 import type { CreateUserData } from '@/types/services/usersService';
 import AppError from '@/utils/appError';
 import UserFieldsValidatorService from '@/services/validators/userFieldsValidatorService';
@@ -10,6 +11,7 @@ import { RESOURCE_TYPES } from '@/constants/cloudinary';
 import SessionService from './auth/sessionService';
 import withTransaction from '@/utils/withTansaction';
 import PasswordService from './auth/passwordService';
+import StringRequestFieldValidatorService from './validators/stringRequestFieldValidatorService';
 
 const { EMAIL, PASSWORD, PROFILE_IMAGE_PUBLIC_ID } = USER_FIELD_NAMES;
 
@@ -19,6 +21,7 @@ interface Dependencies {
   cloudinaryManagementService: CloudinaryManagementService;
   sessionService: SessionService;
   passwordService: PasswordService;
+  stringRequestFieldValidatorService: StringRequestFieldValidatorService;
 }
 
 class UsersService {
@@ -68,18 +71,31 @@ class UsersService {
     firstName: unknown;
     lastName: unknown;
   }): Promise<{ firstName: string; lastName: string; fullName: string }> {
-    const { userFieldsValidatorService, errorsService } = this.dependencies;
+    const {
+      userFieldsValidatorService,
+      errorsService,
+      stringRequestFieldValidatorService
+    } = this.dependencies;
+
+    const firstNameResult = userFieldsValidatorService.firstName(firstName);
+    const lastNameResult = userFieldsValidatorService.lastName(lastName);
 
     const errors = {
-      firstName: userFieldsValidatorService.firstName(firstName),
-      lastName: userFieldsValidatorService.lastName(lastName)
+      firstName: firstNameResult.success ? '' : firstNameResult.error,
+      lastName: lastNameResult.success ? '' : lastNameResult.error
     };
   
     errorsService.throwFieldsErrorIfDataInvalid(errors);
 
     const user = await this.getByIdAndThrowIfNotFound(userId);
-    user.firstName = (firstName as string).trim();
-    user.lastName = (lastName as string).trim();
+    user.firstName = stringRequestFieldValidatorService.extractStringResult({
+      result: firstNameResult,
+      shouldTrim: true
+    });
+    user.lastName = stringRequestFieldValidatorService.extractStringResult({
+      result: lastNameResult,
+      shouldTrim: true
+    });
     user.fullName = `${user.firstName} ${user.lastName}`;
     await user.save();
 
@@ -93,13 +109,13 @@ class UsersService {
   async updateProfileImage (userId: string, profileImageFile: unknown): Promise<string> {
     const { userFieldsValidatorService, cloudinaryManagementService } = this.dependencies;
 
-    userFieldsValidatorService.profilePhoto(profileImageFile, true);
+    userFieldsValidatorService.profileImage(profileImageFile, true);
     const user = await this.getByIdAndThrowIfNotFound(userId, `+${PROFILE_IMAGE_PUBLIC_ID}`);
 
     const oldProfileImagePublicId = user.profileImagePublicId;
 
     const uploadedProfileImage = await cloudinaryManagementService.uploadSingleFile({
-      file: profileImageFile as File & { path: string },
+      file: profileImageFile as FileWithPath,
       resourceType: RESOURCE_TYPES.IMAGE
     });
 
