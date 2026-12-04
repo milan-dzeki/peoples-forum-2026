@@ -1,13 +1,14 @@
 import type { ClientSession } from 'mongoose';
 import User, { type UserSchemaType } from '@/models/users/userModel';
-import { USER_FIELD_NAMES } from '@/constants/users';
 import type { FileWithPath } from '@/types/common';
 import type { CreateUserData } from '@/types/services/usersService';
+import type { ResponseAuthUser } from '@/types/user';
+import { USER_FIELD_NAMES } from '@/constants/users';
+import { RESOURCE_TYPES } from '@/constants/cloudinary';
 import AppError from '@/utils/appError';
 import UserFieldsValidatorService from '@/services/validators/userFieldsValidatorService';
 import ErrorsService from '@/services/errorsService';
 import CloudinaryManagementService from './cloudinaryManagementService';
-import { RESOURCE_TYPES } from '@/constants/cloudinary';
 import SessionService from './auth/sessionService';
 import withTransaction from '@/utils/withTansaction';
 import PasswordService from './auth/passwordService';
@@ -26,6 +27,21 @@ interface Dependencies {
 
 class UsersService {
   constructor (private readonly dependencies: Dependencies) {}
+
+  formatUserForResponse (user: UserSchemaType): ResponseAuthUser {
+    const responseUser: ResponseAuthUser = {
+      _id: user._id.toString(),
+      firstName: user.firstName,
+      lastName: user.lastName,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      profileImageUrl: user.profileImageUrl || null,
+      createdAt: user.createdAt
+    };
+  
+    return responseUser;
+  }
 
   async isEmailTaken (email: string): Promise<boolean> {
     const exists = await User.exists({ [EMAIL]: email });
