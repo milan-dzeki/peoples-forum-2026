@@ -3,6 +3,7 @@ import type { UserSchemaType } from '@/models/users/userModel';
 import type { SignupRequestFields, SignupServiceParams } from '@/types/services/auth/signupService';
 import type { CreateUserData } from '@/types/services/usersService';
 import type { FileWithPath } from '@/types/common';
+import type { ResponseAuthUser } from '@/types/user';
 import { SIGNUP_ALLOWED_FIELD_NAMES } from '@/constants/users';
 import { RESOURCE_TYPES } from '@/constants/cloudinary';
 import { REFRESH_TOKEN } from '@/dataConfigs/tokens';
@@ -12,7 +13,6 @@ import UsersService from '@/services/usersService';
 import ErrorsService from '@/services/errorsService';
 import CloudinaryManagementService from '@/services/cloudinaryManagementService';
 import SessionService from './sessionService';
-import formatUserForResponse from '@/utils/formatUserForResponse';
 import TokenService from './tokenService';
 import PasswordService from './passwordService';
 import withTransaction from '@/utils/withTansaction';
@@ -126,9 +126,11 @@ class SignupService {
     };
   }
 
-  async execute (request: SignupServiceParams) {
-    let profileImagePublicIdForCleanUp: string | null = null;
-
+  async execute (request: SignupServiceParams): Promise<{
+    user: ResponseAuthUser;
+    accessToken: string;
+    refreshToken: string;
+  }> {
     const {
       usersService,
       tokenService,
@@ -136,6 +138,8 @@ class SignupService {
       cloudinaryManagementService,
       profileService
     } = this.dependencies;
+
+    let profileImagePublicIdForCleanUp: string | null = null;
 
     try {
       const validatedData = await this.validate(request);
@@ -165,7 +169,7 @@ class SignupService {
       );
   
       return {
-        user: formatUserForResponse(newUser),
+        user: usersService.formatUserForResponse(newUser),
         accessToken,
         refreshToken
       };

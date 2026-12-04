@@ -1,13 +1,14 @@
 import type { ClientSession } from 'mongoose';
 import User, { type UserSchemaType } from '@/models/users/userModel';
-import { USER_FIELD_NAMES } from '@/constants/users';
 import type { FileWithPath } from '@/types/common';
 import type { CreateUserData } from '@/types/services/usersService';
+import type { ResponseAuthUser } from '@/types/user';
+import { USER_FIELD_NAMES } from '@/constants/users';
+import { RESOURCE_TYPES } from '@/constants/cloudinary';
 import AppError from '@/utils/appError';
 import UserFieldsValidatorService from '@/services/validators/userFieldsValidatorService';
 import ErrorsService from '@/services/errorsService';
 import CloudinaryManagementService from './cloudinaryManagementService';
-import { RESOURCE_TYPES } from '@/constants/cloudinary';
 import SessionService from './auth/sessionService';
 import withTransaction from '@/utils/withTansaction';
 import PasswordService from './auth/passwordService';
@@ -26,6 +27,21 @@ interface Dependencies {
 
 class UsersService {
   constructor (private readonly dependencies: Dependencies) {}
+
+  formatUserForResponse (user: UserSchemaType): ResponseAuthUser {
+    const responseUser: ResponseAuthUser = {
+      _id: user._id.toString(),
+      firstName: user.firstName,
+      lastName: user.lastName,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      profileImageUrl: user.profileImageUrl || null,
+      createdAt: user.createdAt
+    };
+  
+    return responseUser;
+  }
 
   async isEmailTaken (email: string): Promise<boolean> {
     const exists = await User.exists({ [EMAIL]: email });
@@ -81,8 +97,8 @@ class UsersService {
     const lastNameResult = userFieldsValidatorService.lastName(lastName);
 
     const errors = {
-      firstName: firstNameResult.success ? '' : firstNameResult.error,
-      lastName: lastNameResult.success ? '' : lastNameResult.error
+      firstName: errorsService.extractErrorMsg(firstNameResult),
+      lastName: errorsService.extractErrorMsg(lastNameResult)
     };
   
     errorsService.throwFieldsErrorIfDataInvalid(errors);
@@ -109,7 +125,11 @@ class UsersService {
   async updateProfileImage (userId: string, profileImageFile: unknown): Promise<string> {
     const { userFieldsValidatorService, cloudinaryManagementService } = this.dependencies;
 
-    userFieldsValidatorService.profileImage(profileImageFile, true);
+    const validateProfileImageError = userFieldsValidatorService.profileImage(profileImageFile);
+
+    if (validateProfileImageError) {
+      throw new AppError(400, validateProfileImageError);
+    }
     const user = await this.getByIdAndThrowIfNotFound(userId, `+${PROFILE_IMAGE_PUBLIC_ID}`);
 
     const oldProfileImagePublicId = user.profileImagePublicId;
@@ -180,14 +200,22 @@ class UsersService {
     const { userFieldsValidatorService, sessionService, passwordService } = this.dependencies;
 
     await userFieldsValidatorService.currentPassword(user.password, currentPassword);
-    userFieldsValidatorService.password(newPassword, true);
-    userFieldsValidatorService.passwordConfirm({
+    const validateNewPasswordResult = userFieldsValidatorService.password(newPassword);
+
+    if (!validateNewPasswordResult.success) {
+      throw new AppError(400, validateNewPasswordResult.error);
+    }
+
+    const validateConfirmPasswordError = userFieldsValidatorService.passwordConfirm({
       providedPassword: newPassword,
-      providedPasswordConfirm: newPasswordConfirm,
-      shouldThrowError: true
+      providedPasswordConfirm: newPasswordConfirm
     });
 
-    const hashedNewPassword = await passwordService.hashPassword(newPassword as string);
+    if (!validateConfirmPasswordError) {
+      throw new AppError(400, validateConfirmPasswordError);
+    }
+
+    const hashedNewPassword = await passwordService.hashPassword(validateNewPasswordResult.validatedField);
 
     user.password = hashedNewPassword;
     

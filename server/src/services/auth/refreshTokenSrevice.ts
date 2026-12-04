@@ -1,7 +1,6 @@
 import type { UserSchemaType } from '@/models/users/userModel';
 import type { SessionSchemaType } from '@/models/sessionModel';
-import type { ResponseAuthUser } from '@/types/auth';
-import formatUserForResponse from '@/utils/formatUserForResponse';
+import type { ResponseAuthUser } from '@/types/user';
 import { REFRESH_TOKEN } from '@/dataConfigs/tokens';
 import AppError from '@/utils/appError';
 import TokenService from '@/services/auth/tokenService';
@@ -74,6 +73,8 @@ class RefreshTokenService {
     accessToken: string;
     refreshToken: string;
   }> {
+    const { usersService } = this.dependencies;
+
     if (!refreshToken || typeof refreshToken !== 'string') {
       throw new AppError(401, 'Invalid refresh token');
     }
@@ -83,7 +84,7 @@ class RefreshTokenService {
     const { newAccessToken, newRefreshToken } = await this.refresh(user._id.toString(), oldTokenHash);
 
     return {
-      user: formatUserForResponse(user),
+      user: usersService.formatUserForResponse(user),
       accessToken: newAccessToken,
       refreshToken: newRefreshToken
     };

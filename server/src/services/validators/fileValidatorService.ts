@@ -1,15 +1,7 @@
 import type { ValidatableFile } from '@/types/services/validators/fileValidatorService';
-import AppError from '@/utils/appError';
 
 class FileValidatorService {
-  private handleResult ({ errors, shouldThrowError }: {
-    errors: string[];
-    shouldThrowError: boolean
-  }): string {
-    if (shouldThrowError && errors.length > 0) {
-      throw new AppError(400, errors[0] ?? 'Validation error');
-    }
-
+  private handleResult (errors: string[]): string {
     return errors.join('. ');
   }
 
@@ -31,8 +23,7 @@ class FileValidatorService {
     file,
     maxAllowedSize,
     allowedTypes,
-    entityName,
-    shouldThrowError = false
+    entityName
   }: {
     file: unknown;
     maxAllowedSize: {
@@ -41,16 +32,9 @@ class FileValidatorService {
     };
     allowedTypes: string[];
     entityName?: string;
-    shouldThrowError?: boolean
   }): string {
     if (!this.isValidatableFile(file)) {
-      const errorMsg = 'Invalid file format provided';
-
-      if (shouldThrowError) {
-        throw new AppError(400, errorMsg);
-      }
-
-      return errorMsg;
+      return 'Invalid file format provided';
     }
 
     const errors: string[] = [];
@@ -63,7 +47,7 @@ class FileValidatorService {
       errors.push(`${entityName ?? 'File'} type is not allowed. It can only be one of these: ${allowedTypes.join(', ')}`);
     }
 
-    return this.handleResult({ errors, shouldThrowError });
+    return this.handleResult(errors);
   }
 }
 

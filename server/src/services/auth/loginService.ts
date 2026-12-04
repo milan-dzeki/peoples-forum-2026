@@ -4,8 +4,7 @@ import User, { type UserSchemaType } from '@/models/users/userModel';
 import AppError from '@/utils/appError';
 import UsersService from '@/services/usersService';
 import { ACCESS_TOKEN, REFRESH_TOKEN } from '@/dataConfigs/tokens';
-import { ResponseAuthUser } from '@/types/auth';
-import formatUserForResponse from '@/utils/formatUserForResponse';
+import { ResponseAuthUser } from '@/types/user';
 import TokenService from './tokenService';
 import SessionService from './sessionService';
 import PasswordService from './passwordService';
@@ -73,18 +72,22 @@ class LoginService {
     accessToken: string;
     refreshToken: string;
   }> {
+    const { usersService } = this.dependencies;
+
     const { email, password } = this.validateBody(body);
     const retrievedUser = await this.getAndValidateUser(email, password);
     const { accessToken, refreshToken } = await this.createTokens(retrievedUser._id.toString());
     
     return {
-      user: formatUserForResponse(retrievedUser),
+      user: usersService.formatUserForResponse(retrievedUser),
       accessToken,
       refreshToken
     };
   }
 
   async isLoggedIn (requestCookies: Record<string, unknown>): Promise<ResponseAuthUser | null> {
+    const { usersService } = this.dependencies;
+
     if (!requestCookies) {
       return null;
     }
@@ -113,7 +116,7 @@ class LoginService {
       return null;
     }
 
-    return formatUserForResponse(user);
+    return usersService.formatUserForResponse(user);
   }
 }
 
