@@ -44,14 +44,14 @@ class FileValidatorService {
     shouldThrowError?: boolean
   }): string {
     if (!this.isValidatableFile(file)) {
-    const errorMsg = 'Invalid file format provided';
+      const errorMsg = 'Invalid file format provided';
 
-    if (shouldThrowError) {
-      throw new AppError(400, errorMsg);
+      if (shouldThrowError) {
+        throw new AppError(400, errorMsg);
+      }
+
+      return errorMsg;
     }
-
-    return errorMsg;
-  }
 
     const errors: string[] = [];
 

@@ -1,9 +1,9 @@
 interface StringValidateOptions {
-  minLength?: {
+  minlength?: {
     value: number;
     errorMsg: string;
   };
-  maxLength?: {
+  maxlength?: {
     value: number;
     errorMsg: string;
   };
@@ -19,4 +19,5 @@ export interface StringRequestFieldValidatorServiceParams {
   requiredErrorMsg?: string;
   fieldName?: string;
   shouldThrowError?: boolean;
+  canBeEmptyString?: boolean;
 }
