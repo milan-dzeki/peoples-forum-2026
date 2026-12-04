@@ -2,6 +2,7 @@ import { isEmail } from 'validator';
 import type { UserSchemaType } from '@/models/users/userModel';
 import type { SignupRequestFields, SignupServiceParams } from '@/types/services/auth/signupService';
 import type { CreateUserData } from '@/types/services/usersService';
+import type { FileWithPath } from '@/types/common';
 import { SIGNUP_ALLOWED_FIELD_NAMES } from '@/constants/users';
 import { RESOURCE_TYPES } from '@/constants/cloudinary';
 import { REFRESH_TOKEN } from '@/dataConfigs/tokens';
@@ -16,6 +17,7 @@ import TokenService from './tokenService';
 import PasswordService from './passwordService';
 import withTransaction from '@/utils/withTansaction';
 import UserFieldsValidatorService from '../validators/userFieldsValidatorService';
+import ProfileService from '../profileService';
 
 interface Dependencies {
   usersService: UsersService;
@@ -25,6 +27,7 @@ interface Dependencies {
   sessionService: SessionService;
   passwordService: PasswordService;
   userFieldsValidatorService: UserFieldsValidatorService;
+  profileService: ProfileService;
 }
 
 class SignupService {
@@ -52,7 +55,7 @@ class SignupService {
     return '';
   }
 
-  private async validate (request: SignupServiceParams): Promise<{ fields: SignupRequestFields; file: File & { path: string } | undefined }> {
+  private async validate (request: SignupServiceParams): Promise<{ fields: SignupRequestFields; file: FileWithPath | undefined }> {
     if (!request || !request.fields) {
       throw new AppError(400, 'Request invalid. No data found');
     }
@@ -63,30 +66,29 @@ class SignupService {
 
     const { fields, files } = request;
 
-    const firstNameVal = fields.firstName?.trim() ?? '';
-    const lastNameVal = fields.lastName?.trim() ?? '';
-    const emailVal = fields.email?.trim().toLowerCase() ?? '';
-    const passwordVal = fields.password ?? '';
-    const passwordConfirmVal = fields.passwordConfirm ?? '';
-    const profileImageFile = files?.profileImage;
-
     const  {
       userFieldsValidatorService,
       errorsService
     } = this.dependencies;
 
+    const firstNameResult = userFieldsValidatorService.firstName(fields.firstName);
+    const lastNameResult = userFieldsValidatorService.firstName(fields.lastName);
+    const passwordResult = userFieldsValidatorService.password(fields.password);
+    const emailVal = fields.email?.trim().toLowerCase() ?? '';
+    const profileImageFile = files?.profileImage;
+
     const errors = {
-      firstName: userFieldsValidatorService.firstName(firstNameVal),
-      lastName: userFieldsValidatorService.lastName(lastNameVal),
+      firstName: firstNameResult.success ? '' : firstNameResult.error,
+      lastName: lastNameResult.success ? '' : lastNameResult.error,
       email: await this.validateEmail(emailVal),
-      password: userFieldsValidatorService.password(passwordVal),
+      password: passwordResult.success ? '' : passwordResult.error,
       passwordConfirm: userFieldsValidatorService.passwordConfirm({
-        providedPassword: passwordVal,
-        providedPasswordConfirm: passwordConfirmVal,
+        providedPassword: fields.password,
+        providedPasswordConfirm: fields.passwordConfirm,
       }),
       ...(profileImageFile
         ? {
-            profilePhoto: userFieldsValidatorService.profilePhoto(profileImageFile)
+            profileImage: userFieldsValidatorService.profileImage(profileImageFile)
           }
         : {}),
     };
@@ -96,16 +98,16 @@ class SignupService {
 
     return {
       fields: {
-        firstName: firstNameVal,
-        lastName: lastNameVal,
+        firstName: firstNameResult.success ? firstNameResult.validatedField.trim() : '',
+        lastName: lastNameResult.success ? lastNameResult.validatedField.trim() : '',
         email: emailVal,
-        password: passwordVal,
+        password: passwordResult.success ? passwordResult.validatedField : '',
       },
       file: profileImageFile,
     };
   }
 
-  private async prepareUserData ({ fields, file }: { fields: SignupRequestFields; file: File & { path: string } | undefined }): Promise<CreateUserData> {
+  private async prepareUserData ({ fields, file }: { fields: SignupRequestFields; file: FileWithPath | undefined }): Promise<CreateUserData> {
     const { passwordService, cloudinaryManagementService } = this.dependencies;
 
     const hashedPassword = await passwordService.hashPassword(fields.password);
@@ -131,7 +133,8 @@ class SignupService {
       usersService,
       tokenService,
       sessionService,
-      cloudinaryManagementService
+      cloudinaryManagementService,
+      profileService
     } = this.dependencies;
 
     try {
@@ -145,6 +148,7 @@ class SignupService {
 
       const newUser = await withTransaction<UserSchemaType>(async (session) => {
         const user = await usersService.create(createData, session);
+        await profileService.createOnSignup(user._id.toString(), session);
 
         await sessionService.create({
           user: user._id.toString(),

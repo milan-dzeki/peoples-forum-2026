@@ -16,11 +16,11 @@ import {
   userFieldsValidatorService,
   errorsService,
   usersService,
-  tokenService
+  tokenService,
+  profileService
 } from '@/containers/sharedServicesContainer';
 
 const emailService = new EmailService();
-
 const passwordResetTokenService = new PasswordResetTokenService();
 const forgotPasswordService = new ForgotPasswordService({
   usersService,
@@ -36,7 +36,8 @@ const signupService = new SignupService({
   tokenService,
   sessionService,
   passwordService,
-  userFieldsValidatorService
+  userFieldsValidatorService,
+  profileService
 });
 
 const loginService = new LoginService({

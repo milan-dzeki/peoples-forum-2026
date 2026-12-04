@@ -23,6 +23,7 @@ interface Dependencies {
 
 class AuthController {
   constructor (private readonly dependencies: Dependencies) {}
+  
   signup = catchAsync(async (
     request: RequestWithFiles,
     response: Response
