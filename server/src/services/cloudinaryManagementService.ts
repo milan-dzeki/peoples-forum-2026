@@ -1,6 +1,6 @@
 import { v2 as cloudinary } from 'cloudinary';
 import type { ResourceType } from '@/constants/cloudinary';
-import type { CloudinaryFile, FileWithPath } from '@/types/common';
+import type { CloudinaryFile } from '@/types/common';
 import AppError from '@/utils/appError';
 
 class CloudinaryManagementService {
@@ -27,7 +27,7 @@ class CloudinaryManagementService {
     });
   }
   async uploadSingleFile (params: {
-    file: FileWithPath | undefined;
+    file: File & { path: string } | undefined;
     resourceType: ResourceType;
   }): Promise<CloudinaryFile> {
     const { file, resourceType } = params;

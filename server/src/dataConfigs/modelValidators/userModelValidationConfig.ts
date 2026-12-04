@@ -1,28 +1,28 @@
 const FIELDS_ALLOWED_LENGTHS = {
   firstName: {
-    minlength: 2,
+    minLength: 2,
     maxlength: 20,
     maxWords: 2
   },
   lastName: {
-    minlength: 2,
-    maxlength: 20,
+    minLength: 2,
+    maxLength: 20,
     maxWords: 2
   },
   password: {
-    minlength: 6,
-    maxlength: 20
+    minLength: 6,
+    maxLength: 20
   }
-} as const;
+};
 
 const userModelValidationConfig = {
   firstName: {
     requiredErrorMsg: 'First Name is required.',
-    minlength: {
-      value: FIELDS_ALLOWED_LENGTHS.firstName.minlength,
-      errorMsg: `First Name must have at least ${FIELDS_ALLOWED_LENGTHS.firstName.minlength} characters.`
+    minLength: {
+      value: FIELDS_ALLOWED_LENGTHS.firstName.minLength,
+      errorMsg: `First Name must have at least ${FIELDS_ALLOWED_LENGTHS.firstName.minLength} characters.`
     },
-    maxlength: {
+    maxLength: {
       value: FIELDS_ALLOWED_LENGTHS.firstName.maxlength,
       errorMsg: `First Name must have no more than ${FIELDS_ALLOWED_LENGTHS.firstName.maxlength} characters.`
     },
@@ -33,13 +33,13 @@ const userModelValidationConfig = {
   },
   lastName: {
     requiredErrorMsg: 'Last Name is required.',
-    minlength: {
-      value: FIELDS_ALLOWED_LENGTHS.lastName.minlength,
-      errorMsg: `Last Name must have at least ${FIELDS_ALLOWED_LENGTHS.lastName.minlength} characters.`
+    minLength: {
+      value: FIELDS_ALLOWED_LENGTHS.lastName.minLength,
+      errorMsg: `Last Name must have at least ${FIELDS_ALLOWED_LENGTHS.lastName.minLength} characters.`
     },
-    maxlength: {
-      value: FIELDS_ALLOWED_LENGTHS.lastName.maxlength,
-      errorMsg: `Last Name must have no more than ${FIELDS_ALLOWED_LENGTHS.lastName.maxlength} characters.`
+    maxLength: {
+      value: FIELDS_ALLOWED_LENGTHS.lastName.maxLength,
+      errorMsg: `Last Name must have no more than ${FIELDS_ALLOWED_LENGTHS.lastName.maxLength} characters.`
     },
     maxWordsAllowed: {
       value: FIELDS_ALLOWED_LENGTHS.lastName.maxWords,
@@ -53,13 +53,13 @@ const userModelValidationConfig = {
   },
   password: {
     requiredErrorMsg: 'Password is required.',
-    minlength: {
-      value: FIELDS_ALLOWED_LENGTHS.password.minlength,
-      errorMsg: `Password must contain at least ${FIELDS_ALLOWED_LENGTHS.password.minlength} characters`
+    minLength: {
+      value: FIELDS_ALLOWED_LENGTHS.password.minLength,
+      errorMsg: `Password must contain at least ${FIELDS_ALLOWED_LENGTHS.password.minLength} characters`
     },
-    maxlength: {
-      value: FIELDS_ALLOWED_LENGTHS.password.maxlength,
-      errorMsg: `Password must not exceed ${FIELDS_ALLOWED_LENGTHS.password.maxlength} characters.`
+    maxLength: {
+      value: FIELDS_ALLOWED_LENGTHS.password.maxLength,
+      errorMsg: `Password must not exceed ${FIELDS_ALLOWED_LENGTHS.password.maxLength} characters.`
     }
   },
   passwordConfirm: {

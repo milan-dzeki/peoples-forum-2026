@@ -38,13 +38,13 @@ const userSchema = new Schema({
       true,
       firstName.requiredErrorMsg
     ],
-    minlength: [
-      firstName.minlength.value,
-      firstName.minlength.errorMsg
+    minLength: [
+      firstName.minLength.value,
+      firstName.minLength.errorMsg
     ],
-    maxlength: [
-      firstName.maxlength.value,
-      firstName.maxlength.errorMsg
+    maxLength: [
+      firstName.maxLength.value,
+      firstName.maxLength.errorMsg
     ]
   },
   [LAST_NAME]: {
@@ -53,13 +53,13 @@ const userSchema = new Schema({
       true,
       lastName.requiredErrorMsg
     ],
-    minlength: [
-      lastName.minlength.value,
-      lastName.minlength.errorMsg
+    minLength: [
+      lastName.minLength.value,
+      lastName.minLength.errorMsg
     ],
-    maxlength: [
-      lastName.maxlength.value,
-      lastName.maxlength.errorMsg
+    maxLength: [
+      lastName.maxLength.value,
+      lastName.maxLength.errorMsg
     ]
   },
   [FULL_NAME]: String,

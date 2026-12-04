@@ -1,4 +1,3 @@
-import type { ValidateStringResult } from '@/types/common';
 import StringRequestFieldValidatorService from '@/services/validators/stringRequestFieldValidatorService';
 import FileValidatorService from './fileValidatorService';
 import userModelValidationConfig from '@/dataConfigs/modelValidators/userModelValidationConfig';
@@ -23,21 +22,21 @@ class UserFieldsValidatorService {
     field: unknown;
     fieldName: 'firstName' | 'lastName' | 'password',
     shouldThrowError?: boolean;
-  }): ValidateStringResult {
+  }): string {
     const { stringRequestFieldValidatorService } = this.dependencies;
 
     const config = userModelValidationConfig[fieldName];
     const {
       requiredErrorMsg,
-      minlength,
-      maxlength
+      minLength,
+      maxLength
     } = config;
 
     return stringRequestFieldValidatorService.validate({
       field,
       options: {
-        minlength,
-        maxlength,
+        minLength,
+        maxLength,
         ...('maxWordsAllowed' in config ? {
           maxWordsAllowed: config.maxWordsAllowed
         } : {})
@@ -47,7 +46,7 @@ class UserFieldsValidatorService {
     });
   }
 
-  firstName (field: unknown, shouldThrowError: boolean = false): ValidateStringResult {
+  firstName (field: unknown, shouldThrowError: boolean = false): string {
     return this.validateName({
       field,
       fieldName: 'firstName',
@@ -55,7 +54,7 @@ class UserFieldsValidatorService {
     });
   }
 
-  lastName (field: unknown, shouldThrowError: boolean = false): ValidateStringResult {
+  lastName (field: unknown, shouldThrowError: boolean = false): string {
     return this.validateName({
       field,
       fieldName: 'lastName',
@@ -63,7 +62,7 @@ class UserFieldsValidatorService {
     }); 
   }
 
-  profileImage (profileImageFile: unknown, shouldThrowError: boolean = false): string {
+  profilePhoto (profileImageFile: unknown, shouldThrowError: boolean = false): string {
     const { fileValidatorService } = this.dependencies;
 
     const error = fileValidatorService.validate({
@@ -71,8 +70,11 @@ class UserFieldsValidatorService {
       maxAllowedSize: PHOTO_FILE_VALIDATION.allowedSize,
       allowedTypes: PHOTO_FILE_VALIDATION.allowedTypes,
       entityName: 'Profile image',
-      shouldThrowError
     });
+
+    if (error && shouldThrowError) {
+      throw new AppError(400, error);
+    }
 
     return error;
   }
@@ -90,7 +92,7 @@ class UserFieldsValidatorService {
     }
   }
 
-  password (field: unknown, shouldThrowError: boolean = false): ValidateStringResult {
+  password (field: unknown, shouldThrowError: boolean = false): string {
     return this.validateName({
       field,
       fieldName: 'password',
